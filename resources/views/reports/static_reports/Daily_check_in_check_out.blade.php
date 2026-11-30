@@ -47,6 +47,7 @@
         .td-checkin  { color: #1a7f37; font-weight: 600; }
         .td-checkout { color: #c0392b; font-weight: 600; }
         .td-interval { text-align: center; font-weight: 600; color: #2c3e50; min-width: 90px; }
+        .td-day-time { text-align: center; font-weight: 700; color: #1b4f72; background-color: #fcfcfc; min-width: 100px; vertical-align: middle !important; }
 
         .no-data-row td { text-align: center; color: #888; font-style: italic; padding: 20px; }
     </style>
@@ -187,6 +188,9 @@
             $branchName = $records[0]->branch_name   ?? $records[0]->BRANCH_NAME   ?? 'Main Branch';
             $dateStr    = $records[0]->shift_date_str;
 
+            $groupRows = [];
+            $groupTotalSeconds = 0;
+
             $i = 0;
             $totalInGroup = count($records);
 
@@ -219,13 +223,14 @@
                         $diffSec = $checkOutTs - $checkInTs;
                         // Condition 2: If less than 5 minutes (300 seconds), treat and display as 0
                         if ($diffSec >= 300) {
+                            $groupTotalSeconds += $diffSec;
                             $hours = floor($diffSec / 3600);
                             $mins  = floor(($diffSec % 3600) / 60);
                             $timeInterval = sprintf('%02d:%02d', $hours, $mins);
                         }
                     }
 
-                    $displayRows[] = [
+                    $groupRows[] = [
                         'emp_name'      => $empName,
                         'branch_name'   => $branchName,
                         'date'          => $dateStr,
@@ -235,7 +240,7 @@
                     ];
                 } else {
                     // Standalone Check-Out (without prior Check-In) -> Time Interval = 0
-                    $displayRows[] = [
+                    $groupRows[] = [
                         'emp_name'      => $empName,
                         'branch_name'   => $branchName,
                         'date'          => $dateStr,
@@ -245,6 +250,22 @@
                     ];
                 }
                 $i++;
+            }
+
+            // Calculate Day-Wise Total Time (Sum of Time Intervals for this employee on this date)
+            $dayWiseTime = '0';
+            if ($groupTotalSeconds >= 300) {
+                $dayHours = floor($groupTotalSeconds / 3600);
+                $dayMins  = floor(($groupTotalSeconds % 3600) / 60);
+                $dayWiseTime = sprintf('%02d:%02d', $dayHours, $dayMins);
+            }
+
+            $numRows = count($groupRows);
+            foreach ($groupRows as $idx => $r) {
+                $r['is_first_of_group'] = ($idx === 0);
+                $r['group_rowspan']     = $numRows;
+                $r['day_wise_time']     = $dayWiseTime;
+                $displayRows[] = $r;
             }
         }
 
@@ -295,12 +316,13 @@
                                 <th class="td-time td-checkin">Check In</th>
                                 <th class="td-time td-checkout">Check Out</th>
                                 <th class="td-interval">Time Interval</th>
+                                <th class="td-day-time">Day Wise Time</th>
                             </tr>
                         </thead>
                         <tbody>
                             @if(empty($displayRows))
                                 <tr class="no-data-row">
-                                    <td colspan="6">No attendance records found for the selected criteria.</td>
+                                    <td colspan="7">No attendance records found for the selected criteria.</td>
                                 </tr>
                             @else
                                 @foreach($displayRows as $row)
@@ -311,6 +333,9 @@
                                         <td class="td-time td-checkin">{{ $fmtTime($row['check_in']) }}</td>
                                         <td class="td-time td-checkout">{{ $fmtTime($row['check_out']) }}</td>
                                         <td class="td-interval">{{ $row['time_interval'] }}</td>
+                                        @if($row['is_first_of_group'])
+                                            <td class="td-day-time" rowspan="{{ $row['group_rowspan'] }}">{{ $row['day_wise_time'] }}</td>
+                                        @endif
                                     </tr>
                                 @endforeach
                             @endif

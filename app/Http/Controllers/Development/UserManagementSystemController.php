@@ -108,55 +108,47 @@ class UserManagementSystemController extends Controller
         $userChangePass = Permission::where('display_name','change_password')->where('menu_dtl_id',35)->first();
         $data['flow_dash_permission'] = Permission::where('name','flow-dash-view')->first();
         $data['custom_modules'] = [];
-        if(!empty($userChangePass) || !empty($complete_module) || !empty($close_module) || !empty($un_post_module)){
-            // custom module
-            $checked = false;
-            $checked_complete = false;
-            $checked_close = false;
-            $checked_un_post = false;
+        $customModulesConfig = [
+            [
+                'title' => 'User Change Password',
+                'model' => $userChangePass,
+                'default' => false,
+            ],
+            [
+                'title' => 'Complete Audit',
+                'model' => $complete_module,
+                'default' => false,
+            ],
+            [
+                'title' => 'Close Audit',
+                'model' => $close_module,
+                'default' => false,
+            ],
+            [
+                'title' => 'Un-Post Audit',
+                'model' => $un_post_module,
+                'default' => false,
+            ],
+        ];
 
-            if(isset($get_permission)){
-                $collect =  collect($get_permission);
+        $collectPermissions = isset($get_permission) ? collect($get_permission) : null;
 
-                $AuditCompleteChecked = $collect->where('permission_id',$complete_module->id)
-                    ->where('user_id',$id)->first();
-                $userCompleteChecked = ($AuditCompleteChecked == null)?false:true;
+        foreach ($customModulesConfig as $cfg) {
+            if (!empty($cfg['model']) && !empty($cfg['model']->id)) {
+                $isChecked = $cfg['default'];
+                if ($collectPermissions && isset($id)) {
+                    $hasPerm = $collectPermissions->where('permission_id', $cfg['model']->id)
+                        ->where('user_id', $id)
+                        ->first();
+                    $isChecked = ($hasPerm !== null);
+                }
 
-                $AuditCloseChecked = $collect->where('permission_id',$close_module->id)
-                    ->where('user_id',$id)->first();
-                $userCloseChecked = ($AuditCloseChecked == null)?false:true;
-
-                $AuditunpostChecked = $collect->where('permission_id',$un_post_module->id)
-                    ->where('user_id',$id)->first();
-                $userunpostChecked = ($AuditunpostChecked == null)?false:true;
-
-
-                $ChangePassChecked = $collect->where('permission_id',$userChangePass->id)
-                    ->where('user_id',$id)->first();
-                $userChangePassChecked = ($ChangePassChecked == null)?false:true;
+                $data['custom_modules'][] = [
+                    'title' => $cfg['title'],
+                    'id' => $cfg['model']->id,
+                    'checked' => $isChecked,
+                ];
             }
-            $data['custom_modules'] = [
-                [
-                    'title' => 'User Change Password',
-                    'id' => $userChangePass->id,
-                    'checked' => isset($userChangePassChecked)?$userChangePassChecked:$checked,
-                ],
-                [
-                    'title' => 'Complete Audit',
-                    'id' => $complete_module->id,
-                    'checked' => isset($userCompleteChecked)?$userCompleteChecked:$checked_complete,
-                ],
-                [
-                    'title' => 'Close Audit',
-                    'id' => $close_module->id,
-                    'checked' => isset($userCloseChecked)?$userCloseChecked:$checked_close,
-                ],
-                [
-                    'title' => 'Un-Post Audit',
-                    'id' => $un_post_module->id,
-                    'checked' => isset($userunpostChecked)?$userunpostChecked:$checked_un_post,
-                ],
-            ];
         }
         return view('development.user_management_system.form',compact('data'));
     }
