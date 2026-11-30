@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Validator;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
 use Exception;
 use Illuminate\Database\QueryException;
 use Illuminate\Validation\ValidationException;
@@ -196,6 +197,8 @@ class UserManagementSystemController extends Controller
             $permissions = array_filter($permissions);
             $permissions = array_slice($permissions,0);
             $user->syncPermissions($permissions);
+
+            Cache::forget("sidebar_permissions:user:{$request->user_id}");
 
         }catch (QueryException $e) {
         DB::rollback();

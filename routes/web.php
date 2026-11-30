@@ -944,6 +944,12 @@ Route::group(['middleware' => ['auth']], function () {
         Route::post('delete/{id}','PayrDepartment\EmployeeAttendanceController@destroy');
     });
 
+    Route::prefix('Employee-Attendance-DTL')->group(function(){
+        Route::get('edit-modal/{id}', 'PayrDepartment\EmployeeAttendanceDTLController@editModal');
+        Route::post('update/{id}', 'PayrDepartment\EmployeeAttendanceDTLController@updateRecord');
+        Route::post('delete/{id}', 'PayrDepartment\EmployeeAttendanceDTLController@destroy');
+    });
+
     Route::prefix('Employee-Roaster')->group(function(){
         Route::get('form/{id?}','PayrDepartment\EmployeeRoasterController@create');
         Route::post('form/{id?}','PayrDepartment\EmployeeRoasterController@store');

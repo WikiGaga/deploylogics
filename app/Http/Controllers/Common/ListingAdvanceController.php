@@ -99,7 +99,7 @@ class ListingAdvanceController extends Controller
                     .' AND '.$tbl_1_alias.'branch_id = '.(int) auth()->user()->branch_id.')';
             } elseif ($case_name === 'food') {
                 $where .= '('.$tbl_1_alias.'restaurant_id = '.(int) auth()->user()->branch_id.')';
-            } elseif (strcasecmp($case_name, 'Employee-Attendance') === 0) {
+            } elseif (strcasecmp($case_name, 'Employee-Attendance') === 0 || strcasecmp($case_name, 'Employee-Attendance-DTL') === 0) {
                 // Attendance is always branch-owned. Keep this boundary enforced
                 // even when an older Listing Studio record is scoped as business.
                 $where .= '('.$tbl_1_alias.'business_id = '.(int) auth()->user()->business_id
@@ -135,7 +135,7 @@ class ListingAdvanceController extends Controller
             }else{
                 $sortDirection  = ($request->has('sort.sort') && $request->filled('sort.sort'))? $request->input('sort.sort') : 'desc';
                 $sortField  = ($request->has('sort.field') && $request->filled('sort.field'))? $request->input('sort.field') : 'created_at';
-                if (strcasecmp($case_name, 'Employee-Attendance') === 0) {
+                if (strcasecmp($case_name, 'Employee-Attendance') === 0 || strcasecmp($case_name, 'Employee-Attendance-DTL') === 0) {
                     $allowedSortFields = array_merge(array_keys($data['table_columns']), [$data['table_id'], 'created_at']);
                     if (!in_array($sortField, $allowedSortFields, true)) {
                         $sortField = 'created_at';
@@ -196,7 +196,7 @@ class ListingAdvanceController extends Controller
             $meta    = [];
             $page  = ($request->has('pagination.page') && $request->filled('pagination.page'))? $request->input('pagination.page') : 1;
             $perpage  = ($request->has('pagination.perpage') && $request->filled('pagination.perpage'))? $request->input('pagination.perpage') : -1;
-            if (strcasecmp($case_name, 'Employee-Attendance') === 0) {
+            if (strcasecmp($case_name, 'Employee-Attendance') === 0 || strcasecmp($case_name, 'Employee-Attendance-DTL') === 0) {
                 $page = max(1, (int) $page);
                 $perpage = max(1, min(5000, (int) $perpage > 0 ? (int) $perpage : 100));
             }

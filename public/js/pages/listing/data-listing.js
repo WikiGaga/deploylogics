@@ -285,9 +285,15 @@ var KTDatatableRemoteAjaxDemo = function () {
                     }
                 }
                 if (btnEditView) {
-                    var btnEdit = '<a href="' + pathAction + '/form/' + key_id + '" class="btn btn-sm btn-icon btn-icon-sm btn-warning" title="Edit">\
-                        <i class="la la-edit"></i>\
-                    </a>';
+                    if (casetype === 'Employee-Attendance-DTL') {
+                        var btnEdit = '<button type="button" data-id="' + key_id + '" class="btn btn-sm btn-icon btn-icon-sm btn-warning btn-edit-attendance-dtl" title="Edit">\
+                            <i class="la la-edit"></i>\
+                        </button>';
+                    } else {
+                        var btnEdit = '<a href="' + pathAction + '/form/' + key_id + '" class="btn btn-sm btn-icon btn-icon-sm btn-warning" title="Edit">\
+                            <i class="la la-edit"></i>\
+                        </a>';
+                    }
                 }
                 if (btnDelView && canListingDelete(row)) {
                     if (casetype == 'purchase-order' || casetype == 'grn' || casetype == 'shift_sessions' || casetype == 'stock-receiving' || accountingVoucherCasetype(casetype)) {
