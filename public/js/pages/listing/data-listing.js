@@ -396,6 +396,9 @@ var KTDatatableRemoteAjaxDemo = function () {
             event.preventDefault();
             var filterData = {};
             var date_type = $(document).find('form select[name="radioDate"]').val();
+            if (!date_type) {
+                date_type = $(document).find('form input[name="radioDate"]:checked').val();
+            }
             filterData.date = date_type;
 
             filterData.download = '';
@@ -408,6 +411,12 @@ var KTDatatableRemoteAjaxDemo = function () {
             if (date_type == 'custom_date') {
                 filterData.from = $(document).find('form input[name="from"]').val();
                 filterData.to = $(document).find('form input[name="to"]').val();
+            }
+
+            // branch filter for listings that support it (e.g. Employee-Attendance-DTL)
+            var branch_id = $(document).find('#filter_branch_id').val();
+            if (branch_id) {
+                filterData.branch_id = branch_id;
             }
             var global_search = $('#generalSearch').val();
             if (!valueEmpty(global_search)) {
@@ -592,6 +601,7 @@ jQuery(document).ready(function () {
 
         if (filterState.date) {
             $('form[name="getRecordsByDateFilter"] select[name="radioDate"]').val(filterState.date);
+            $('form[name="getRecordsByDateFilter"] input[name="radioDate"][value="' + filterState.date + '"]').prop('checked', true);
         }
 
         if (filterState.from) {
@@ -618,6 +628,10 @@ jQuery(document).ready(function () {
         }
         if (filterState.voucher_to) {
             $('input[name="voucher_to"]').val(filterState.voucher_to);
+        }
+
+        if (filterState.branch_id) {
+            $('#filter_branch_id').val(filterState.branch_id);
         }
 
         if (filterState.inline) {

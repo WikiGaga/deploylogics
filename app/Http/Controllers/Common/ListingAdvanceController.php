@@ -67,6 +67,10 @@ class ListingAdvanceController extends Controller
             $data['form-action'] = '/salary-notifications';
         }
 
+        if (strcasecmp($case_name, 'Employee-Attendance-DTL') === 0 || strcasecmp($case_name, 'Employee-Attendance') === 0) {
+            $data['branches'] = Utilities::getAllBranches();
+        }
+
         $listing_studio_query = unserialize($listing->listing_studio_query);
         $table_name = $listing->listing_studio_table_name;
         $table_name_alias = $listing_studio_query->table_name;
@@ -100,11 +104,19 @@ class ListingAdvanceController extends Controller
             } elseif ($case_name === 'food') {
                 $where .= '('.$tbl_1_alias.'restaurant_id = '.(int) auth()->user()->branch_id.')';
             } elseif (strcasecmp($case_name, 'Employee-Attendance') === 0 || strcasecmp($case_name, 'Employee-Attendance-DTL') === 0) {
-                // Attendance is always branch-owned. Keep this boundary enforced
-                // even when an older Listing Studio record is scoped as business.
+                // Attendance is always branch-owned.
+                // Allow dynamic branch filter if provided by user; otherwise default to auth user's branch_id
+                $filterBranchId = null;
+                if ($request->has('query.globalFilters.branch_id') && !empty($request->input('query.globalFilters.branch_id'))) {
+                    $filterBranchId = (int) $request->input('query.globalFilters.branch_id');
+                } elseif ($request->has('branch_id') && !empty($request->input('branch_id'))) {
+                    $filterBranchId = (int) $request->input('branch_id');
+                } else {
+                    $filterBranchId = (int) auth()->user()->branch_id;
+                }
                 $where .= '('.$tbl_1_alias.'business_id = '.(int) auth()->user()->business_id
                     .' AND '.$tbl_1_alias.'company_id = '.(int) auth()->user()->company_id
-                    .' AND '.$tbl_1_alias.'branch_id = '.(int) auth()->user()->branch_id.')';
+                    .' AND '.$tbl_1_alias.'branch_id = '.$filterBranchId.')';
             } elseif(isset($listing_studio_query->listing_business_or_branch)){
                 if($listing_studio_query->listing_business_or_branch == 'branch'){
                     $where .= '('.$tbl_1_alias.'business_id = '.auth()->user()->business_id.' AND '.$tbl_1_alias.'company_id = '.auth()->user()->company_id.' AND '.$tbl_1_alias.'branch_id = '.auth()->user()->branch_id.')';
@@ -350,7 +362,8 @@ class ListingAdvanceController extends Controller
                 $from = "TO_DATE('01/01/2010 ".$time_from."', 'dd/mm/yyyy HH:MI:SS pm')";
                 $to = "TO_DATE('".$today." ".$time_to."', 'dd/mm/yyyy HH:MI:SS pm')";
                 if($data['case'] != "customer"){
-                    $whereGlobal .=  ' AND ('.$tbl_1_alias.'created_at between '. $from .' AND '. $to.') ';
+                    $dateCol = (strcasecmp($data['case'], 'Employee-Attendance-DTL') === 0 && isset($data['table_columns']['attendance_date'])) ? 'attendance_date' : 'created_at';
+                    $whereGlobal .=  ' AND ('.$tbl_1_alias.$dateCol.' between '. $from .' AND '. $to.') ';
                 }
 
                 $global_search = true;
@@ -406,7 +419,8 @@ class ListingAdvanceController extends Controller
                     }
 
                     if($data['case'] != "customer"){
-                        $whereGlobal .=  ' AND ('.$tbl_1_alias.'created_at between '. $from .' AND '. $to.') ';
+                        $dateCol = (strcasecmp($data['case'], 'Employee-Attendance-DTL') === 0 && isset($data['table_columns']['attendance_date'])) ? 'attendance_date' : 'created_at';
+                        $whereGlobal .=  ' AND ('.$tbl_1_alias.$dateCol.' between '. $from .' AND '. $to.') ';
                     }
 
                 }
@@ -447,7 +461,8 @@ class ListingAdvanceController extends Controller
             $from = "TO_DATE('".$today." ".$time_from."', 'dd/mm/yyyy HH:MI:SS pm')";
             $to = "TO_DATE('".$today." ".$time_to."', 'dd/mm/yyyy HH:MI:SS pm')";
             if($data['case'] != "customer"){
-                $whereGlobal .=  ' AND ('.$tbl_1_alias.'created_at between '. $from .' AND '. $to.') ';
+                $dateCol = (strcasecmp($data['case'], 'Employee-Attendance-DTL') === 0 && isset($data['table_columns']['attendance_date'])) ? 'attendance_date' : 'created_at';
+                $whereGlobal .=  ' AND ('.$tbl_1_alias.$dateCol.' between '. $from .' AND '. $to.') ';
             }
         }
 

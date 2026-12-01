@@ -211,11 +211,22 @@
                                 <i class="fa fa-filter"></i>
                             </button>
                             <form method="get" name="getRecordsByDateFilter" class="form-group d-inline-block">
+                                @if(strcasecmp($data['case'], 'Employee-Attendance-DTL') === 0 && isset($data['branches']))
+                                    <div class="form-group d-inline-block mr-2" style="margin-bottom: 0;">
+                                        <select class="form-control form-control-sm" name="filter_branch_id" id="filter_branch_id" style="width: 170px; display: inline-block; vertical-align: middle;">
+                                            @foreach($data['branches'] as $br)
+                                                <option value="{{ $br->branch_id }}" {{ (auth()->user()->branch_id == $br->branch_id) ? 'selected' : '' }}>
+                                                    {{ $br->branch_name }}
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                @endif
                                 <div class="form-group d-inline-block">
                                     <select class="form-select btn btn-md btn-default" name="radioDate" id="date_filter_select"
                                         style="padding: 0.545rem 0.75rem;">
-                                        <option value="all" selected>All</option>
-                                        <option value="today" >Today</option>
+                                        <option value="all">All</option>
+                                        <option value="today" selected>Today</option>
                                         <option value="yesterday">Yesterday</option>
                                         <option value="last_7_days">Last 7 Days</option>
                                         <option value="last_30_days">Last 30 Days</option>
