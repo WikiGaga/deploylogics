@@ -10,14 +10,57 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Exception;
 use Illuminate\Database\QueryException;
-use Illuminate\Validation\ValidationException;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 class EmployeeAttendanceDTLController extends Controller
 {
     public static $page_title = 'Employee Attendance DTL';
     public static $redirect_url = 'Employee-Attendance-DTL';
     public static $menu_dtl_id = '366';
+
+    /**
+     * Find an attendance detail record and verify the authenticated user can access its business and branch.
+     *
+     * @return array{record: object|null, status: int, message: string|null}
+     */
+    private function findAuthorizedRecord($id, bool $withEmployee = false): array
+    {
+        $user = auth()->user();
+
+        if ($withEmployee) {
+            $record = DB::table('tbl_hr_attendence_dtl as dtl')
+                ->leftJoin('tbl_payr_employee as emp', 'emp.employee_id', '=', 'dtl.emp_id')
+                ->select(
+                    'dtl.id',
+                    'dtl.emp_id',
+                    'dtl.attendance_date',
+                    'dtl.attendance_time',
+                    'dtl.attendance_type',
+                    'dtl.type',
+                    'dtl.business_id',
+                    'dtl.branch_id',
+                    'emp.employee_name'
+                )
+                ->where('dtl.id', $id)
+                ->first();
+        } else {
+            $record = TblHrEmployeeAttendanceDTL::where('id', $id)->first();
+        }
+
+        if (!$record) {
+            return ['record' => null, 'status' => 404, 'message' => 'Record not found.'];
+        }
+
+        if ($user && !empty($user->business_id) && !empty($record->business_id)
+            && (string) $record->business_id !== (string) $user->business_id) {
+            return ['record' => null, 'status' => 403, 'message' => 'Access denied for this business.'];
+        }
+
+        if ($user && !Utilities::documentBranchIsUserAccessible($record->branch_id, $user->id)) {
+            return ['record' => null, 'status' => 403, 'message' => 'Access denied for this branch.'];
+        }
+
+        return ['record' => $record, 'status' => 200, 'message' => null];
+    }
 
     /**
      * Delete an attendance detail row.
@@ -27,22 +70,15 @@ class EmployeeAttendanceDTLController extends Controller
         $data = [];
         DB::beginTransaction();
         try {
-            $user = auth()->user();
-            $query = TblHrEmployeeAttendanceDTL::where('id', $id);
-            if ($user && $user->business_id) {
-                $query->where('business_id', $user->business_id);
+            $lookup = $this->findAuthorizedRecord($id, false);
+            if (!$lookup['record']) {
+                DB::rollback();
+                return $this->jsonErrorResponse($data, $lookup['message'] ?? 'Record not found or access denied.', 200);
             }
-            if ($user && $user->branch_id) {
-                $query->where('branch_id', $user->branch_id);
-            }
-            $record = $query->firstOrFail();
-            $record->delete();
+            $lookup['record']->delete();
 
             DB::commit();
             return $this->jsonSuccessResponse($data, trans('message.delete'), 200);
-        } catch (ModelNotFoundException $e) {
-            DB::rollback();
-            return $this->jsonErrorResponse($data, 'Record not found or access denied.', 200);
         } catch (QueryException $e) {
             DB::rollback();
             return $this->jsonErrorResponse($data, $e->getMessage(), 200);
@@ -58,30 +94,17 @@ class EmployeeAttendanceDTLController extends Controller
     public function editModal($id)
     {
         try {
-            $user = auth()->user();
-            $query = DB::table('tbl_hr_attendence_dtl as dtl')
-                ->leftJoin('tbl_payr_employee as emp', 'emp.employee_id', '=', 'dtl.emp_id')
-                ->select(
-                    'dtl.id',
-                    'dtl.emp_id',
-                    'dtl.attendance_date',
-                    'dtl.attendance_time',
-                    'dtl.attendance_type',
-                    'dtl.type',
-                    'emp.employee_name'
-                )
-                ->where('dtl.id', $id);
-
-            if ($user && $user->business_id) {
-                $query->where('dtl.business_id', $user->business_id);
-            }
-            if ($user && $user->branch_id) {
-                $query->where('dtl.branch_id', $user->branch_id);
+            $lookup = $this->findAuthorizedRecord($id, true);
+            if (!$lookup['record']) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => $lookup['message'] ?? 'Record not found.'
+                ], $lookup['status']);
             }
 
-            $record = $query->first();
-            if (!$record) {
-                return response()->json(['status' => 'error', 'message' => 'Record not found.'], 404);
+            $record = $lookup['record'];
+            if (!empty($record->attendance_time) && preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/', (string) $record->attendance_time, $m)) {
+                $record->attendance_time = $m[0];
             }
 
             return response()->json([
@@ -106,15 +129,12 @@ class EmployeeAttendanceDTLController extends Controller
 
         DB::beginTransaction();
         try {
-            $user = auth()->user();
-            $query = TblHrEmployeeAttendanceDTL::where('id', $id);
-            if ($user && $user->business_id) {
-                $query->where('business_id', $user->business_id);
+            $lookup = $this->findAuthorizedRecord($id, false);
+            if (!$lookup['record']) {
+                DB::rollback();
+                return $this->jsonErrorResponse($data, $lookup['message'] ?? 'Record not found or access denied.', 200);
             }
-            if ($user && $user->branch_id) {
-                $query->where('branch_id', $user->branch_id);
-            }
-            $record = $query->firstOrFail();
+            $record = $lookup['record'];
 
             $rawTime = trim((string) $request->input('attendance_time'));
             $parsedTimestamp = strtotime($rawTime);
@@ -138,9 +158,6 @@ class EmployeeAttendanceDTLController extends Controller
 
             DB::commit();
             return $this->jsonSuccessResponse($data, trans('message.update'), 200);
-        } catch (ModelNotFoundException $e) {
-            DB::rollback();
-            return $this->jsonErrorResponse($data, 'Record not found or access denied.', 200);
         } catch (QueryException $e) {
             DB::rollback();
             return $this->jsonErrorResponse($data, $e->getMessage(), 200);

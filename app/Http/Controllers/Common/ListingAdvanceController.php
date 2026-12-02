@@ -114,6 +114,9 @@ class ListingAdvanceController extends Controller
                 } else {
                     $filterBranchId = (int) auth()->user()->branch_id;
                 }
+                if (!Utilities::documentBranchIsUserAccessible($filterBranchId)) {
+                    $filterBranchId = (int) auth()->user()->branch_id;
+                }
                 $where .= '('.$tbl_1_alias.'business_id = '.(int) auth()->user()->business_id
                     .' AND '.$tbl_1_alias.'company_id = '.(int) auth()->user()->company_id
                     .' AND '.$tbl_1_alias.'branch_id = '.$filterBranchId.')';
@@ -362,7 +365,7 @@ class ListingAdvanceController extends Controller
                 $from = "TO_DATE('01/01/2010 ".$time_from."', 'dd/mm/yyyy HH:MI:SS pm')";
                 $to = "TO_DATE('".$today." ".$time_to."', 'dd/mm/yyyy HH:MI:SS pm')";
                 if($data['case'] != "customer"){
-                    $dateCol = (strcasecmp($data['case'], 'Employee-Attendance-DTL') === 0 && isset($data['table_columns']['attendance_date'])) ? 'attendance_date' : 'created_at';
+                    $dateCol = (strcasecmp($data['case'], 'Employee-Attendance-DTL') === 0) ? 'attendance_date' : 'created_at';
                     $whereGlobal .=  ' AND ('.$tbl_1_alias.$dateCol.' between '. $from .' AND '. $to.') ';
                 }
 
@@ -419,7 +422,7 @@ class ListingAdvanceController extends Controller
                     }
 
                     if($data['case'] != "customer"){
-                        $dateCol = (strcasecmp($data['case'], 'Employee-Attendance-DTL') === 0 && isset($data['table_columns']['attendance_date'])) ? 'attendance_date' : 'created_at';
+                        $dateCol = (strcasecmp($data['case'], 'Employee-Attendance-DTL') === 0) ? 'attendance_date' : 'created_at';
                         $whereGlobal .=  ' AND ('.$tbl_1_alias.$dateCol.' between '. $from .' AND '. $to.') ';
                     }
 
@@ -461,7 +464,7 @@ class ListingAdvanceController extends Controller
             $from = "TO_DATE('".$today." ".$time_from."', 'dd/mm/yyyy HH:MI:SS pm')";
             $to = "TO_DATE('".$today." ".$time_to."', 'dd/mm/yyyy HH:MI:SS pm')";
             if($data['case'] != "customer"){
-                $dateCol = (strcasecmp($data['case'], 'Employee-Attendance-DTL') === 0 && isset($data['table_columns']['attendance_date'])) ? 'attendance_date' : 'created_at';
+                $dateCol = (strcasecmp($data['case'], 'Employee-Attendance-DTL') === 0) ? 'attendance_date' : 'created_at';
                 $whereGlobal .=  ' AND ('.$tbl_1_alias.$dateCol.' between '. $from .' AND '. $to.') ';
             }
         }
