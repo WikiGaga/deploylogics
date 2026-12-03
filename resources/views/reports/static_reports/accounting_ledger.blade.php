@@ -100,7 +100,7 @@
             <div class="row row-block">
                 <div class="col-lg-12">
                     @php
-                        $colspan = 6;
+                        $colspan = 7;
                     @endphp
                     <table width="100%" id="rep_sale_invoice_datatable" class="table bt-datatable table-bordered">
                         <thead>
@@ -109,6 +109,7 @@
                                 <th style="width: 100px;">Date</th>
                                 <th style="width: 125px;">Voucher No#</th>
                                 <th style="width: 125px;">Vendor / Reference</th>
+                                <th>Chart Name</th>
                                 <th style="width: 125px;">Entered By</th>
                                 <th>Description</th>
                                 @if($data['al_ref_acc_toggle'] == 1)
@@ -134,6 +135,7 @@
                         @endphp
                         @if($data['opening_bal_toggle'] == 1)
                         <tr>
+                            <th></th>
                             <th></th>
                             <th></th>
                             <th></th>
@@ -283,6 +285,7 @@
                                 <td class="open_doc_modal clickable-cell" style="color:{{$color}}; cursor: pointer;" data-form_id="{{$print_id}}" data-form_code="{{$list->voucher_no}}" data-form_type="{{strtolower($list->voucher_type)}}" data-menu_id="{{$voucherMenuId}}">{{date('d-m-Y', strtotime(trim(str_replace('/','-',$list->voucher_date))))}}</td>
                                 <td><span style="color:{{$color}}" class="generate_report" data-id="{{$print_id}}" data-type="{{$list->voucher_type}}" data-branch-id="{{$list->branch_id}}">{{$list->voucher_no}}</span></td>
                                 <td style="color:{{$color}}">{{ $vendor_name }} <br> {{$list->contra_chart_name}}</td>
+                                <td style="color:{{$color}}">{{$list->chart_name ?? '-'}}</td>
                                 <td style="color:{{$color}}">{{ $list->user_name ?? '' }}</td>
                                 <td style="color:{{$color}}">{{ trim($list->voucher_descrip) }} {{ trim($list->voucher_notes) }}</td>
                                 @if($data['al_ref_acc_toggle'] == 1) <td style="color:{{$color}}">{{$list->chart_name_ref_account}}</td> @endif
