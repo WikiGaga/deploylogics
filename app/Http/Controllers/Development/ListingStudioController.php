@@ -21,6 +21,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Validator;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
 use Exception;
 use Illuminate\Database\QueryException;
 use Illuminate\Validation\ValidationException;
@@ -462,6 +463,10 @@ class ListingStudioController extends Controller
 
                 $menuDtl->menu_dtl_table_name = $listing->listing_studio_table_name;
                 $menuDtl->save();
+
+                if (auth()->check() && auth()->user()->business_id) {
+                    Cache::forget('sidebar_menus:business:' . auth()->user()->business_id);
+                }
             }
         }catch (QueryException $e) {
             DB::rollback();

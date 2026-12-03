@@ -211,11 +211,22 @@
                                 <i class="fa fa-filter"></i>
                             </button>
                             <form method="get" name="getRecordsByDateFilter" class="form-group d-inline-block">
+                                @if(strcasecmp($data['case'], 'Employee-Attendance-DTL') === 0 && isset($data['branches']))
+                                    <div class="form-group d-inline-block mr-2" style="margin-bottom: 0;">
+                                        <select class="form-control form-control-sm" name="filter_branch_id" id="filter_branch_id" style="width: 170px; display: inline-block; vertical-align: middle;">
+                                            @foreach($data['branches'] as $br)
+                                                <option value="{{ $br->branch_id }}" {{ (auth()->user()->branch_id == $br->branch_id) ? 'selected' : '' }}>
+                                                    {{ $br->branch_name }}
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                @endif
                                 <div class="form-group d-inline-block">
                                     <select class="form-select btn btn-md btn-default" name="radioDate" id="date_filter_select"
                                         style="padding: 0.545rem 0.75rem;">
-                                        <option value="all" selected>All</option>
-                                        <option value="today" >Today</option>
+                                        <option value="all">All</option>
+                                        <option value="today" selected>Today</option>
                                         <option value="yesterday">Yesterday</option>
                                         <option value="last_7_days">Last 7 Days</option>
                                         <option value="last_30_days">Last 30 Days</option>
@@ -430,6 +441,61 @@
     @if(strcasecmp($data['case'], 'Employee-Attendance') === 0)
         <div class="modal fade" id="attendance_settings_modal" tabindex="-1" role="dialog" aria-labelledby="attendanceSettingsTitle" aria-hidden="true">
             <div class="modal-dialog modal-md" role="document"><div class="modal-content"></div></div>
+        </div>
+    @endif
+    @if(strcasecmp($data['case'], 'Employee-Attendance-DTL') === 0)
+        <div class="modal fade" id="edit_attendance_dtl_modal" tabindex="-1" role="dialog" aria-labelledby="editAttendanceDtlTitle" aria-hidden="true">
+            <div class="modal-dialog modal-md" role="document">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="editAttendanceDtlTitle">Edit Attendance Record</h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                    <form id="form_edit_attendance_dtl">
+                        @csrf
+                        <div class="modal-body">
+                            <input type="hidden" name="dtl_id" id="edit_dtl_id">
+                            <div class="form-group row">
+                                <label class="col-form-label col-lg-4 col-sm-12">Employee</label>
+                                <div class="col-lg-8 col-sm-12">
+                                    <input type="text" id="edit_dtl_employee_name" class="form-control erp-form-control-sm" readonly>
+                                </div>
+                            </div>
+                            <div class="form-group row">
+                                <label class="col-form-label col-lg-4 col-sm-12">Type <span class="text-danger">*</span></label>
+                                <div class="col-lg-8 col-sm-12">
+                                    <select class="form-control erp-form-control-sm" name="type" id="edit_dtl_type" required>
+                                        <option value="app">app</option>
+                                        <option value="web">web</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-group row">
+                                <label class="col-form-label col-lg-4 col-sm-12">Punch Type</label>
+                                <div class="col-lg-8 col-sm-12">
+                                    <select class="form-control erp-form-control-sm" name="attendance_type" id="edit_dtl_attendance_type">
+                                        <option value="check_in">check_in</option>
+                                        <option value="check_out">check_out</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-group row">
+                                <label class="col-form-label col-lg-4 col-sm-12">Date & Time <span class="text-danger">*</span></label>
+                                <div class="col-lg-8 col-sm-12">
+                                    <input type="text" name="attendance_time" id="edit_dtl_time" class="form-control erp-form-control-sm" placeholder="YYYY-MM-DD HH:MM:SS" required autocomplete="off">
+                                    <span class="form-text text-muted">Format: YYYY-MM-DD HH:MM:SS (e.g. 2026-11-30 09:04:09)</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Cancel</button>
+                            <button type="submit" class="btn btn-success btn-sm" id="btn_save_attendance_dtl">Update Record</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
         </div>
     @endif
     <script>
@@ -769,4 +835,89 @@
             });
         })
     </script>
+
+    @if(strcasecmp($data['case'], 'Employee-Attendance-DTL') === 0)
+    <script>
+        $(document).on('click', '.btn-edit-attendance-dtl', function(e) {
+            e.preventDefault();
+            var id = $(this).attr('data-id');
+            var $modal = $('#edit_attendance_dtl_modal');
+
+            $.ajax({
+                url: '/Employee-Attendance-DTL/edit-modal/' + id,
+                type: 'GET',
+                dataType: 'json',
+                beforeSend: function() {
+                    $('#btn_save_attendance_dtl').prop('disabled', true);
+                },
+                success: function(response) {
+                    $('#btn_save_attendance_dtl').prop('disabled', false);
+                    if (response.status === 'success' && response.data) {
+                        var d = response.data;
+                        $('#edit_dtl_id').val(d.id);
+                        $('#edit_dtl_employee_name').val((d.employee_name ? d.employee_name + ' (' + d.emp_id + ')' : d.emp_id));
+                        $('#edit_dtl_type').val(d.type || 'app');
+                        if (d.attendance_type) {
+                            var normType = String(d.attendance_type).toLowerCase().replace('-', '_');
+                            $('#edit_dtl_attendance_type').val(normType);
+                        }
+                        $('#edit_dtl_time').val(d.attendance_time || '');
+                        $modal.modal('show');
+                    } else {
+                        toastr.error(response.message || 'Error loading record.');
+                    }
+                },
+                error: function(xhr) {
+                    $('#btn_save_attendance_dtl').prop('disabled', false);
+                    var msg = xhr.responseJSON && xhr.responseJSON.message ? xhr.responseJSON.message : 'Unable to load record.';
+                    toastr.error(msg);
+                }
+            });
+        });
+
+        $('#form_edit_attendance_dtl').on('submit', function(e) {
+            e.preventDefault();
+            var id = $('#edit_dtl_id').val();
+            if (!id) {
+                toastr.error('Record ID missing.');
+                return;
+            }
+
+            var formData = $(this).serialize();
+            var $submitBtn = $('#btn_save_attendance_dtl');
+            $submitBtn.prop('disabled', true).text('Updating...');
+
+            $.ajax({
+                headers: {
+                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+                },
+                url: '/Employee-Attendance-DTL/update/' + id,
+                type: 'POST',
+                data: formData,
+                dataType: 'json',
+                success: function(response) {
+                    $submitBtn.prop('disabled', false).text('Update Record');
+                    if (response.status === 'success' || response.success === true) {
+                        toastr.success(response.message || 'Record updated successfully.');
+                        $('#edit_attendance_dtl_modal').modal('hide');
+                        // Reload listing table via KTDatatable or trigger date filter submit
+                        var $datatable = $('.kt-datatable');
+                        if ($datatable.length && typeof $datatable.KTDatatable === 'function') {
+                            $datatable.KTDatatable().reload();
+                        } else {
+                            $('form[name="getRecordsByDateFilter"]').trigger('submit');
+                        }
+                    } else {
+                        toastr.error(response.message || 'Update failed.');
+                    }
+                },
+                error: function(xhr) {
+                    $submitBtn.prop('disabled', false).text('Update Record');
+                    var msg = xhr.responseJSON && xhr.responseJSON.message ? xhr.responseJSON.message : 'Error updating record.';
+                    toastr.error(msg);
+                }
+            });
+        });
+    </script>
+    @endif
 @endsection

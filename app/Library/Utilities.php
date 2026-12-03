@@ -352,7 +352,8 @@ class Utilities
     public static function getModelFromTable($table)
     {
         $classes = (new static)->getClassesList(app_path('Models'));
-        
+        $caseInsensitiveMatch = false;
+
         foreach ($classes as $class){
             $model = new $class->classname;
 
@@ -360,8 +361,11 @@ class Utilities
             if ($model->getTable() === $table){
                 return $class->classname;
             }
+            if ($caseInsensitiveMatch === false && strcasecmp((string) $model->getTable(), (string) $table) === 0){
+                $caseInsensitiveMatch = $class->classname;
+            }
         }
-        return false;
+        return $caseInsensitiveMatch;
     }
 
     public static function getTableFromModel($model)
