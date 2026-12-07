@@ -1,6 +1,6 @@
 <div class="form-group-block" id="recipe-addon-editor">
     <h5>Optional Add-on Ingredients</h5>
-    <p>Select an ingredient in the product entry fields above, then select its add-on and enter the adjustment per add-on unit. Negative quantities reduce usage.</p>
+    <p>An add-on is a menu choice. Select its inventory ingredient using the Barcode field above (for example, chilli or oil for Spicy Sauce), then choose the add-on here and enter the quantity per add-on unit. Repeat for each ingredient. Negative quantities reduce usage; available stock is not checked.</p>
     <div class="row">
         <div class="col-lg-4"><select id="recipe-addon-choice" class="form-control"><option value="">Select add-on</option></select></div>
         <div class="col-lg-3"><input id="recipe-addon-quantity" type="number" step="any" class="form-control" placeholder="Adjustment quantity (+ / -)"></div>

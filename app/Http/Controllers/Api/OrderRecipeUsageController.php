@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\FoodRecipe;
+use App\Models\TblSoftBranch;
+use App\Library\Utilities;
 use App\Models\OrderRecipeUsage;
 use App\Models\TblPurcProduct;
 use App\Models\TblPurcProductBarcode;
@@ -32,6 +34,9 @@ class OrderRecipeUsageController extends Controller
         }
 
         $branchId = (int) $request->input('branch_id');
+        if (!TblSoftBranch::where('branch_id', $branchId)->where(Utilities::currentBC())->exists()) {
+            return response()->json(['success' => false, 'message' => 'Invalid branch for this business/company.'], 422);
+        }
         $dateFrom = Carbon::parse($request->input('date_from'))->startOfDay();
         $dateTo   = Carbon::parse($request->input('date_to'))->endOfDay();
 
@@ -137,6 +142,7 @@ class OrderRecipeUsageController extends Controller
             if (empty($ids)) return collect();
             return FoodRecipe::with(['dtls', 'addonDtls'])
                 ->where('branch_id', $branchId)
+                ->where(Utilities::currentBC())
                 ->whereIn('food_id', $ids)
                 ->where('recipe_type', $type)
                 ->orderBy('recipe_date', 'desc')
@@ -144,10 +150,9 @@ class OrderRecipeUsageController extends Controller
                 ->get()->groupBy('food_id');
         };
         $recipesByFood = $recipeQuery($optionListIds, 'option');
-        $recipesByAddOn = collect();
         $resolutionErrors = [];
 
-        if ($recipesByFood->isEmpty() && $recipesByAddOn->isEmpty()) {
+        if ($recipesByFood->isEmpty()) {
             $unmatched['no_recipe'] = count($optionListIds);
             $unmatched['no_addon_recipe'] = count($addOnIds);
             $unmatched['option_list_ids'] = array_slice($optionListIds, 0, 50);
@@ -512,17 +517,21 @@ class OrderRecipeUsageController extends Controller
         foreach ($variations as $variation) {
             if (!is_array($variation)) continue;
             $options = [];
-            foreach (($variation['values'] ?? []) as $value) {
+            foreach ($this->decodeVariation($variation['values'] ?? []) as $value) {
                 if (!is_array($value)) continue;
                 $optionId = (int) ($value['options_list_id'] ?? $value['option_list_id'] ?? 0);
-                if ($optionId) $options[(int) ($value['option_id'] ?? 0)] = $optionId;
+                if ($optionId) {
+                    $options['option:' . count($options)] = $optionId;
+                    if (!empty($value['option_id'])) $options['concrete:' . (int) $value['option_id']] = $optionId;
+                }
             }
             foreach ($this->decodeVariation($variation['addons'] ?? []) as $addon) {
                 $optionIds = array_values(array_unique($options));
+                if (!$optionIds) $optionIds = [-1];
                 if (!empty($addon['option_id'])) {
                     // An explicit but unmatched association must never fall back to another option.
-                    $optionIds = isset($options[(int) $addon['option_id']])
-                        ? [$options[(int) $addon['option_id']]] : [-1];
+                    $optionIds = isset($options['concrete:' . (int) $addon['option_id']])
+                        ? [$options['concrete:' . (int) $addon['option_id']]] : [-1];
                 }
                 $this->appendAddOnSelection($selections, $addon, $optionIds);
             }

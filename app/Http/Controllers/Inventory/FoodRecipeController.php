@@ -112,14 +112,22 @@ class FoodRecipeController extends Controller
     public function store(Request $request, $id = null)
     {
         $data = [];
+        // The entry header posts hidden pd[0] identifiers but is not a saved ingredient row.
+        $items = $request->input('pd', []);
+        if (is_array($items) && isset($items[0]) && empty($items[0]['pd_barcode']) && empty($items[0]['quantity'])) {
+            unset($items[0]);
+        }
+        $request->merge(['pd' => $items]);
         $validator = Validator::make($request->all(), [
             'formulation_date' => 'required|date_format:d-m-Y',
             'recipe_type' => 'required|in:option',
             'food_id' => 'required|numeric',
-            'pd.*.product_id' => 'nullable|numeric|exists:tbl_purc_product,product_id',
-            'pd.*.pd_barcode' => 'nullable|numeric',
-            'pd.*.pd_uom' => 'nullable|numeric',
-            'pd.*.quantity' => 'nullable|numeric',
+            'pd' => 'required|array|min:1',
+            'pd.*.product_id' => 'required|numeric|exists:tbl_purc_product,product_id',
+            'pd.*.pd_barcode' => 'required|max:100',
+            'pd.*.pd_uom' => 'required|numeric|exists:tbl_defi_uom,uom_id',
+            'pd.*.pd_packing' => 'required|numeric|gt:0',
+            'pd.*.quantity' => 'required|numeric|gt:0',
             'formulation_remarks' => 'nullable|max:100',
             'addon_pd' => 'nullable|array',
             'addon_pd.*.addon_id' => 'required|integer|exists:add_ons,id',
@@ -148,6 +156,12 @@ class FoodRecipeController extends Controller
         $allowed = $this->linkedAddons($request->food_id)->pluck('id')->map(function ($value) { return (string) $value; })->all();
         if ($existing && (string) $existing->food_id === (string) $request->food_id) {
             $allowed = array_merge($allowed, $existing->addonDtls()->pluck('addon_id')->map(function ($value) { return (string) $value; })->all());
+        }
+        foreach ($request->input('pd', []) as $row) {
+            if (!TblPurcProductBarcode::where('product_id', $row['product_id'])
+                ->where('product_barcode_barcode', $row['pd_barcode'])->where('uom_id', $row['pd_uom'])->exists()) {
+                return $this->jsonErrorResponse([], 'Invalid base ingredient barcode or UOM.', 422);
+            }
         }
         foreach ($request->input('addon_pd', []) as $row) {
             if (!in_array((string) $row['addon_id'], $allowed, true)) {
@@ -190,7 +204,7 @@ class FoodRecipeController extends Controller
                         $dtl->id = FoodRecipeDtl::max('id') + 1;
                         $dtl->food_recipe_id = $foodRecipe->id;
                         $dtl->product_id = $pd['product_id'] ?? null;
-                        $dtl->product_name = $pd['product_name'];
+                        $dtl->product_name = TblPurcProduct::where('product_id', $pd['product_id'])->value('product_name');
                         $dtl->uom_id = isset($pd['pd_uom']) ? $pd['pd_uom'] : null;
                         $dtl->packing_id = isset($pd['pd_packing']) ? $pd['pd_packing'] : null;
                         $dtl->quantity = $pd['quantity'];

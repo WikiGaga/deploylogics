@@ -23,14 +23,14 @@ class OrderRecipeAddOnParsingTest extends TestCase
             ['addons' => [['id' => 12, 'quantity' => 2]]],
             ['addons' => [['id' => 12, 'quantity' => 1], ['id' => 5, 'quantity' => 3]]],
         ];
-        $this->assertSame([['id' => 12, 'quantity' => 2.0, 'option_ids' => []], ['id' => 12, 'quantity' => 1.0, 'option_ids' => []], ['id' => 5, 'quantity' => 3.0, 'option_ids' => []]], $this->addons($variations));
+        $this->assertSame([['id' => 12, 'quantity' => 2.0, 'option_ids' => [-1]], ['id' => 12, 'quantity' => 1.0, 'option_ids' => [-1]], ['id' => 5, 'quantity' => 3.0, 'option_ids' => [-1]]], $this->addons($variations));
     }
 
     public function testGeneralAndNestedSelectionsAreBothCounted(): void
     {
         $variations = [['addons' => [['id' => 12, 'quantity' => 2]]]];
         $topLevel = '[{"id":12,"quantity":2},{"id":7,"quantity":1}]';
-        $this->assertSame([['id' => 12, 'quantity' => 2.0, 'option_ids' => []], ['id' => 12, 'quantity' => 2.0, 'option_ids' => []], ['id' => 7, 'quantity' => 1.0, 'option_ids' => []]], $this->addons($variations, $topLevel));
+        $this->assertSame([['id' => 12, 'quantity' => 2.0, 'option_ids' => [-1]], ['id' => 12, 'quantity' => 2.0, 'option_ids' => []], ['id' => 7, 'quantity' => 1.0, 'option_ids' => []]], $this->addons($variations, $topLevel));
     }
 
     public function testMissingAndNonPositiveQuantitiesAreIgnored(): void
@@ -73,6 +73,21 @@ class OrderRecipeAddOnParsingTest extends TestCase
         $this->assertSame([72], array_keys($method->invoke($controller, [71 => $recipe, 72 => $recipe], $selection)));
         $selection['id'] = 99;
         $this->assertSame([], $method->invoke($controller, [72 => $recipe], $selection));
+    }
+
+    public function testMissingConcreteIdsDoNotOverwriteOtherSelectedOptions(): void
+    {
+        $selections = $this->addons([['values' => [
+            ['options_list_id' => 71], ['options_list_id' => 72],
+        ], 'addons' => [['id' => 8, 'quantity' => 2]]]]);
+        $this->assertSame([71, 72], $selections[0]['option_ids']);
+    }
+
+    public function testEncodedValuesKeepConcreteOptionAssociation(): void
+    {
+        $selections = $this->addons([['values' => '[{"option_id":501,"options_list_id":71}]',
+            'addons' => [['id' => 8, 'quantity' => 2, 'option_id' => 501]]]]);
+        $this->assertSame([71], $selections[0]['option_ids']);
     }
 
     public function testNegativeOnlyIngredientRemainsNegative(): void

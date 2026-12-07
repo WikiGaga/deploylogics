@@ -48,12 +48,8 @@
                                 <div class="row">
                                     <label class="col-lg-6 erp-col-form-label">Recipe Type:<span class="required">*</span></label>
                                     <div class="col-lg-6">
-                                        <select id="recipe_type" name="recipe_type" class="form-control erp-form-control-sm">
-                                            <option value="option" {{ ($recipe_type ?? 'option') === 'option' ? 'selected' : '' }}>Food / Variation</option>
-                                            @if (($recipe_type ?? 'option') === 'addon')
-                                                <option value="addon" selected>Legacy Add-on (read-only)</option>
-                                            @endif
-                                        </select>
+                                        <input type="hidden" id="recipe_type" name="recipe_type" value="{{ $recipe_type ?? 'option' }}">
+                                        <span class="form-control-plaintext">{{ ($recipe_type ?? 'option') === 'addon' ? 'Legacy Add-on (read-only)' : 'Food / Variation' }}</span>
                                     </div>
                                 </div>
                             </div>
@@ -105,7 +101,7 @@
                                                     data-url="{{ action('Common\DataTableController@inlineHelpOpen', 'FoodRecipeHelp') }}"
                                                     class="open_inline__help on_click_event form-control erp-form-control-sm"
                                                     placeholder="Enter Here"
-                                                    {{ isset($option_id) && $option_id != '' ? 'readonly' : '' }}>
+                                                    >
                                             </div>
                                         </div>
                                     </div>
@@ -347,16 +343,7 @@
 
     <script>
         function updateFoodIdReadonly() {
-            var foodId = $('#food_id');
-            if ($('#recipe_type').val() === 'addon') {
-                foodId.prop('readonly', false);
-                return;
-            }
-            if (foodId.val() && foodId.val().trim() != '') {
-                foodId.prop('readonly', true);
-            } else {
-                foodId.prop('readonly', false);
-            }
+            $('#food_id').prop('readonly', false);
         }
 
         $(document).ready(function() {
@@ -386,24 +373,8 @@
             $('#food_id').focus();
         });
 
-        $(document).on('keydown', '#food_id', function(e) {
-            var foodId = $(this);
-            if (e.which === 115) {
-                return true;
-            }
-            if (foodId.val() && foodId.val().trim() != '' && foodId.prop('readonly')) {
-                var navigationKeys = [35, 36, 37, 38, 39, 40];
-                if (navigationKeys.indexOf(e.which) === -1) {
-                    e.preventDefault();
-                    return false;
-                }
-            }
-        });
-
-        $(document).on('input paste change', '#food_id', function() {
-            if ($('#recipe_type').val() === 'addon') {
-                $('#food_name').val('');
-            }
+        $(document).on('input', '#food_id', function() {
+            $('#food_name').val('');
         });
 
         $(document).on('click', '#getFoodDetailData', function(e) {

@@ -2,8 +2,10 @@ $(function () {
     var rows = window.recipeAddonInitial || [], choices = window.recipeAddonChoices || [];
     var selectedFood = String($('#food_id').val() || ''), requestNumber = 0;
     function render() {
+        var selectedAddon = $('#recipe-addon-choice').val();
         var select = $('#recipe-addon-choice').empty().append($('<option>').val('').text('Select add-on'));
         choices.forEach(function (a) { select.append($('<option>').val(a.id).text(a.name)); });
+        if (selectedAddon) select.val(selectedAddon);
         $('#recipe-addon-message').text(choices.length ? '' : 'No linked add-ons for this food option.');
         var body = $('#recipe-addon-rows').empty();
         rows.forEach(function (row, index) {
@@ -30,22 +32,25 @@ $(function () {
     render();
     // Inline help assigns food_id programmatically without always firing change.
     setInterval(function () {
-        var food = String($('#food_id').val() || '');
+        var food = String($('#food_id').val() || '').trim();
         if (food === selectedFood) return;
         selectedFood = food;
         rows = []; choices = []; render();
         var serial = ++requestNumber;
         if (!food) return;
         $.ajax({url: '/food-recipes/get-food-detail', type: 'POST', data: {food_id: food, _token: $('input[name="_token"]').val()}})
-            .done(function (response) { if (serial !== requestNumber) return; choices = response.data.addons || []; render(); })
+            .done(function (response) { if (serial !== requestNumber || String($('#food_id').val() || '').trim() !== food) return; choices = response.data.addons || []; $('#food_name').val(response.data.option.name || ''); render(); })
             .fail(function () { if (serial === requestNumber) $('#recipe-addon-message').text('Could not load linked add-ons. Reselect the food to retry.'); });
     }, 400);
     $('#recipe-addon-add').on('click', function () {
+        if (String($('#food_id').val() || '').trim() !== selectedFood) { toastr.error('Wait for the selected food add-ons to load.'); return; }
         var addon = $('#recipe-addon-choice').val(), qty = Number($('#recipe-addon-quantity').val());
         var product = $('#product_id').val(), uom = $('#pd_uom').val(), packing = $('#pd_packing').val();
-        if (!addon || !product || !uom || !(Number(packing) > 0) || !Number.isFinite(qty) || qty === 0) {
-            toastr.error('Select an add-on, ingredient, UOM/packing and a non-zero adjustment quantity.'); return;
-        }
+        if (!addon) { toastr.error('Select an add-on first.'); return; }
+        if (!product) { toastr.error('Select an inventory ingredient using the Barcode field above. The add-on itself is not an inventory product.'); return; }
+        if (!uom || !Number.isFinite(Number(uom)) || Number(uom) <= 0) { toastr.error('Select a valid UOM for the ingredient above.'); return; }
+        if (!(Number(packing) > 0)) { toastr.error('The selected ingredient needs a valid packing value above.'); return; }
+        if (!Number.isFinite(qty) || qty === 0) { toastr.error('Enter a non-zero adjustment quantity. Negative quantities are allowed.'); return; }
         rows.push({addon_id: addon, product_id: product, product_name: $('#product_name').val(), uom_id: uom, packing_id: packing, quantity: qty});
         render(); $('#recipe-addon-quantity').val('');
     });
