@@ -23,14 +23,14 @@ class OrderRecipeAddOnParsingTest extends TestCase
             ['addons' => [['id' => 12, 'quantity' => 2]]],
             ['addons' => [['id' => 12, 'quantity' => 1], ['id' => 5, 'quantity' => 3]]],
         ];
-        $this->assertSame([12 => 3.0, 5 => 3.0], $this->addons($variations));
+        $this->assertSame([['id' => 12, 'quantity' => 2.0, 'option_ids' => []], ['id' => 12, 'quantity' => 1.0, 'option_ids' => []], ['id' => 5, 'quantity' => 3.0, 'option_ids' => []]], $this->addons($variations));
     }
 
-    public function testTopLevelSnapshotDoesNotDoubleCountNestedAddOn(): void
+    public function testGeneralAndNestedSelectionsAreBothCounted(): void
     {
         $variations = [['addons' => [['id' => 12, 'quantity' => 2]]]];
         $topLevel = '[{"id":12,"quantity":2},{"id":7,"quantity":1}]';
-        $this->assertSame([12 => 2.0, 7 => 1.0], $this->addons($variations, $topLevel));
+        $this->assertSame([['id' => 12, 'quantity' => 2.0, 'option_ids' => []], ['id' => 12, 'quantity' => 2.0, 'option_ids' => []], ['id' => 7, 'quantity' => 1.0, 'option_ids' => []]], $this->addons($variations, $topLevel));
     }
 
     public function testMissingAndNonPositiveQuantitiesAreIgnored(): void
@@ -45,7 +45,45 @@ class OrderRecipeAddOnParsingTest extends TestCase
         // Live POS example: order quantity 5, add-on quantity 5, total price
         // equals five add-ons rather than twenty-five.
         $addons = $this->addons([['addons' => [['id' => 72, 'quantity' => 5]]]]);
-        $this->assertSame(5.0, $addons[72]);
+        $this->assertSame(5.0, $addons[0]['quantity']);
+    }
+
+    public function testConcreteOptionAssociationAndUnknownAssociationArePreserved(): void
+    {
+        $selections = $this->addons([['values' => [
+            ['option_id' => 501, 'options_list_id' => 71],
+            ['option_id' => 502, 'options_list_id' => 72],
+        ], 'addons' => [
+            ['id' => 8, 'quantity' => 3, 'option_id' => 502],
+            ['id' => 8, 'quantity' => 1, 'option_id' => 999],
+        ]]]);
+        $this->assertSame([72], $selections[0]['option_ids']);
+        $this->assertSame([-1], $selections[1]['option_ids']);
+    }
+
+    public function testWaiterFallbackDoesNotGuessBetweenMultipleConfiguredOptions(): void
+    {
+        $method = new ReflectionMethod(OrderRecipeUsageController::class, 'addonRecipeCandidates');
+        $method->setAccessible(true);
+        $controller = (new ReflectionClass(OrderRecipeUsageController::class))->newInstanceWithoutConstructor();
+        $recipe = (object) ['addonDtls' => collect([(object) ['addon_id' => 8]])];
+        $selection = ['id' => 8, 'quantity' => 3.0, 'option_ids' => []];
+        $this->assertCount(2, $method->invoke($controller, [71 => $recipe, 72 => $recipe], $selection));
+        $selection['option_ids'] = [72];
+        $this->assertSame([72], array_keys($method->invoke($controller, [71 => $recipe, 72 => $recipe], $selection)));
+        $selection['id'] = 99;
+        $this->assertSame([], $method->invoke($controller, [72 => $recipe], $selection));
+    }
+
+    public function testNegativeOnlyIngredientRemainsNegative(): void
+    {
+        $method = new ReflectionMethod(OrderRecipeUsageController::class, 'finalizeUsageRow');
+        $method->setAccessible(true);
+        $controller = (new ReflectionClass(OrderRecipeUsageController::class))->newInstanceWithoutConstructor();
+        $row = $method->invoke($controller, ['order_quantity' => 2.0, 'product_quantity_used' => -0.06,
+            'option_list_id' => null, 'food_recipe_id' => 10, '_sources' => [['type' => 'addon', 'used_quantity' => -0.06]]]);
+        $this->assertSame(-0.06, $row['product_quantity_used']);
+        $this->assertSame(-0.03, $row['product_quantity']);
     }
 
     public function testAggregateUsageKeepsEverySourceAndReconcilesPerItemQuantity(): void

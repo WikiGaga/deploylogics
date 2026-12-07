@@ -50,7 +50,9 @@
                                     <div class="col-lg-6">
                                         <select id="recipe_type" name="recipe_type" class="form-control erp-form-control-sm">
                                             <option value="option" {{ ($recipe_type ?? 'option') === 'option' ? 'selected' : '' }}>Food / Variation</option>
-                                            <option value="addon" {{ ($recipe_type ?? 'option') === 'addon' ? 'selected' : '' }}>Add-on</option>
+                                            @if (($recipe_type ?? 'option') === 'addon')
+                                                <option value="addon" selected>Legacy Add-on (read-only)</option>
+                                            @endif
                                         </select>
                                     </div>
                                 </div>
@@ -315,6 +317,7 @@
                                 </div>
                             </div>
                         </div>
+                        @include('inventory.food-recipe.addon-grid')
                         <div class="row form-group-block">
                             <label class="col-lg-2 erp-col-form-label">Notes:</label>
                             <div class="col-lg-10">
@@ -529,4 +532,5 @@
     <script src="{{ asset('js/pages/js/add-row-repeated_new.js') }}" type="text/javascript"></script>
     <script src="{{ asset('js/pages/js/purchase/barcode-get-detail.js') }}" type="text/javascript"></script>
     <script src="{{ asset('js/pages/js/open-inline-help.js') }}" type="text/javascript"></script>
+    <script src="{{ asset('js/pages/js/food-recipe-addons.js') }}"></script>
 @endsection

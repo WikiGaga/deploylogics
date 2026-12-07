@@ -228,10 +228,22 @@ var KTFormWidgets = function() {
                         message = xhr.responseJSON.message;
                     }
 
-                    ingredientFeedback
-                        .removeClass()
-                        .addClass('mt-3')
-                        .html('<div class="alert alert-danger mb-0">' + message + '</div>');
+                    var details = (xhr.responseJSON && xhr.responseJSON.resolution_errors) || [];
+                    if (details.length) {
+                        message += ' ' + details.slice(0, 10).map(function (item) {
+                            return 'Order detail ' + item.order_detail_id + ', add-on ' + item.addon_id + ': ' + item.reason;
+                        }).join('; ');
+                    }
+                    if (xhr.responseJSON && xhr.responseJSON.unmatched) {
+                        var missing = xhr.responseJSON.unmatched;
+                        message += ' Missing recipes: ' + (missing.no_recipe || 0)
+                            + ', empty recipes: ' + (missing.empty_recipe || 0)
+                            + ', invalid ingredients: ' + (missing.invalid_product || 0)
+                            + ', missing options: ' + ((missing.no_variation || 0) + (missing.no_option_ids || 0))
+                            + ', recipes after order date: ' + (missing.recipe_not_effective || 0) + '.';
+                    }
+                    ingredientFeedback.empty().removeClass().addClass('mt-3')
+                        .append($('<div>', {'class': 'alert alert-danger mb-0'}).text(message));
 
                     toastr.error(message);
                 }

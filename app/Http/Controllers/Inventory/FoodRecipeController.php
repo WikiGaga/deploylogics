@@ -7,6 +7,7 @@ use App\Models\OptionsList;
 use App\Models\AddOn;
 use App\Models\FoodRecipe;
 use App\Models\FoodRecipeDtl;
+use App\Models\FoodRecipeAddonDtl;
 use App\Models\TblPurcProduct;
 use App\Models\TblPurcProductBarcode;
 use App\Library\Utilities;
@@ -33,11 +34,11 @@ class FoodRecipeController extends Controller
         ;
         $data['page_data']['create'] = '/' . self::$redirect_url . $this->prefixCreatePage;
         if (isset($id)) {
-            if (FoodRecipe::where('id', 'LIKE', $id)->exists()) {
+            if (FoodRecipe::where('id', $id)->where(Utilities::currentBCB())->exists()) {
                 $data['permission'] = self::$menu_dtl_id . '-edit';
                 $data['page_data'] = array_merge($data['page_data'], Utilities::editForm());
                 $data['id'] = $id;
-                $data['current'] = FoodRecipe::with(['dtls.product', 'dtls.uom', 'dtls.packing', 'option', 'addOn'])->where('id', $id)->first();
+                $data['current'] = FoodRecipe::with(['addonDtls', 'dtls.product', 'dtls.uom', 'dtls.packing', 'option', 'addOn'])->where('id', $id)->where(Utilities::currentBCB())->first();
                 foreach ($data['current']->dtls as $detail) {
                     $storedProductValue = trim((string) $detail->product_id);
                     $barcode = null;
@@ -79,6 +80,8 @@ class FoodRecipeController extends Controller
             $data['document_code'] = $maxId + 1;
         }
 
+        $data['linked_addons'] = isset($data['current']) && $data['current']->recipe_type !== 'addon'
+            ? $this->linkedAddons($data['current']->food_id) : collect();
         return view('inventory.food-recipe.form', compact('data'));
     }
 
@@ -99,6 +102,7 @@ class FoodRecipeController extends Controller
             'status' => 'success',
             'data' => [
                 'option' => $option,
+                'addons' => $this->linkedAddons($optionId),
                 'grn' => null
             ],
             'message' => 'Option data retrieved successfully'
@@ -110,18 +114,24 @@ class FoodRecipeController extends Controller
         $data = [];
         $validator = Validator::make($request->all(), [
             'formulation_date' => 'required|date_format:d-m-Y',
-            'recipe_type' => 'required|in:option,addon',
+            'recipe_type' => 'required|in:option',
             'food_id' => 'required|numeric',
             'pd.*.product_id' => 'nullable|numeric|exists:tbl_purc_product,product_id',
             'pd.*.pd_barcode' => 'nullable|numeric',
             'pd.*.pd_uom' => 'nullable|numeric',
             'pd.*.quantity' => 'nullable|numeric',
             'formulation_remarks' => 'nullable|max:100',
+            'addon_pd' => 'nullable|array',
+            'addon_pd.*.addon_id' => 'required|integer|exists:add_ons,id',
+            'addon_pd.*.product_id' => 'required|integer|exists:tbl_purc_product,product_id',
+            'addon_pd.*.uom_id' => 'required|integer|exists:tbl_defi_uom,uom_id',
+            'addon_pd.*.packing_id' => 'required|numeric|gt:0',
+            'addon_pd.*.quantity' => 'required|numeric|not_in:0',
         ]);
 
         if ($validator->fails()) {
             $data['validator_errors'] = $validator->errors();
-            return $this->jsonErrorResponse($data, 'Validation failed', 422);
+            return $this->jsonErrorResponse($data, $validator->errors()->first(), 422);
         }
 
         $targetExists = $request->recipe_type === 'addon'
@@ -131,10 +141,26 @@ class FoodRecipeController extends Controller
             return $this->jsonErrorResponse($data, 'The selected recipe target is invalid for this branch.', 422);
         }
 
+        $existing = isset($id) ? FoodRecipe::where('id', $id)->where(Utilities::currentBCB())->firstOrFail() : null;
+        if ($existing && $existing->recipe_type === 'addon') {
+            return $this->jsonErrorResponse([], 'Legacy add-on recipes are read-only. Configure adjustments on a food recipe.', 422);
+        }
+        $allowed = $this->linkedAddons($request->food_id)->pluck('id')->map(function ($value) { return (string) $value; })->all();
+        if ($existing && (string) $existing->food_id === (string) $request->food_id) {
+            $allowed = array_merge($allowed, $existing->addonDtls()->pluck('addon_id')->map(function ($value) { return (string) $value; })->all());
+        }
+        foreach ($request->input('addon_pd', []) as $row) {
+            if (!in_array((string) $row['addon_id'], $allowed, true)) {
+                return $this->jsonErrorResponse([], 'An add-on is not linked to this food option.', 422);
+            }
+            if (!TblPurcProductBarcode::where('product_id', $row['product_id'])->where('uom_id', $row['uom_id'])->exists()) {
+                return $this->jsonErrorResponse([], 'Invalid ingredient UOM.', 422);
+            }
+        }
         DB::beginTransaction();
         try {
             if (isset($id)) {
-                $foodRecipe = FoodRecipe::where('id', $id)->first();
+                $foodRecipe = $existing;
             } else {
                 $foodRecipe = new FoodRecipe();
                 $foodRecipe->id = FoodRecipe::max('id') + 1;
@@ -173,6 +199,17 @@ class FoodRecipeController extends Controller
                 }
             }
 
+            $foodRecipe->addonDtls()->delete();
+            foreach ($request->input('addon_pd', []) as $row) {
+                FoodRecipeAddonDtl::create([
+                    'food_recipe_id' => $foodRecipe->id,
+                    'addon_id' => $row['addon_id'],
+                    'product_id' => $row['product_id'],
+                    'product_name' => TblPurcProduct::where('product_id', $row['product_id'])->value('product_name'),
+                    'uom_id' => $row['uom_id'], 'packing_id' => $row['packing_id'],
+                    'quantity' => $row['quantity'],
+                ]);
+            }
             DB::commit();
 
             if (isset($id)) {
@@ -199,12 +236,18 @@ class FoodRecipeController extends Controller
         $data = [];
         DB::beginTransaction();
         try {
-            $foodRecipe = FoodRecipe::where('id', $id)->first();
+            $foodRecipe = FoodRecipe::where('id', $id)->where(Utilities::currentBCB())->first();
 
             if (!$foodRecipe) {
+                DB::rollBack();
                 return $this->jsonErrorResponse($data, 'Food Recipe not found', 404);
             }
 
+            if ($foodRecipe->recipe_type === 'addon') {
+                DB::rollBack();
+                return $this->jsonErrorResponse([], 'Legacy add-on recipes are read-only.', 422);
+            }
+            $foodRecipe->addonDtls()->delete();
             $foodRecipe->dtls()->delete();
             $foodRecipe->delete();
 
@@ -223,6 +266,12 @@ class FoodRecipeController extends Controller
         }
         DB::commit();
         return $this->jsonSuccessResponse($data, trans('message.delete'), 200);
+    }
+
+    private function linkedAddons($optionId)
+    {
+        return DB::table('options_list_addons as p')->join('add_ons as a', 'a.id', '=', 'p.addon_id')
+            ->where('p.options_list_id', $optionId)->select('a.id', 'a.name')->orderBy('a.name')->get();
     }
 
 }

@@ -40,6 +40,10 @@ class FoodRecipe extends Model
         return $this->belongsTo(AddOn::class, 'food_id');
     }
 
+    public function addonDtls() {
+        return $this->hasMany(FoodRecipeAddonDtl::class, 'food_recipe_id');
+    }
+
     public function dtls() {
         return $this->hasMany(FoodRecipeDtl::class, 'food_recipe_id');
     }

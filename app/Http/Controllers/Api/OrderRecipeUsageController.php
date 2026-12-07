@@ -115,7 +115,7 @@ class OrderRecipeUsageController extends Controller
             ];
 
             $optionListIds = array_merge($optionListIds, $optionIds);
-            $addOnIds = array_merge($addOnIds, array_keys($addons));
+            $addOnIds = array_merge($addOnIds, array_column($addons, 'id'));
         }
 
         $optionListIds = array_values(array_unique(array_filter($optionListIds)));
@@ -135,7 +135,7 @@ class OrderRecipeUsageController extends Controller
 
         $recipeQuery = function ($ids, $type) use ($branchId) {
             if (empty($ids)) return collect();
-            return FoodRecipe::with('dtls')
+            return FoodRecipe::with(['dtls', 'addonDtls'])
                 ->where('branch_id', $branchId)
                 ->whereIn('food_id', $ids)
                 ->where('recipe_type', $type)
@@ -144,7 +144,8 @@ class OrderRecipeUsageController extends Controller
                 ->get()->groupBy('food_id');
         };
         $recipesByFood = $recipeQuery($optionListIds, 'option');
-        $recipesByAddOn = $recipeQuery($addOnIds, 'addon');
+        $recipesByAddOn = collect();
+        $resolutionErrors = [];
 
         if ($recipesByFood->isEmpty() && $recipesByAddOn->isEmpty()) {
             $unmatched['no_recipe'] = count($optionListIds);
@@ -170,12 +171,24 @@ class OrderRecipeUsageController extends Controller
             foreach ($detail['option_list_ids'] as $optionListId) {
                 $targets[] = ['id' => $optionListId, 'type' => 'option', 'quantity' => $detail['order_quantity']];
             }
-            foreach ($detail['addons'] as $addOnId => $quantity) {
-                $targets[] = ['id' => $addOnId, 'type' => 'addon', 'quantity' => $quantity];
+            $selectedRecipes = [];
+            foreach ($detail['option_list_ids'] as $optionId) {
+                $selectedRecipes[$optionId] = $this->pickRecipeAsOf($recipesByFood, $optionId, $detail['order_date']);
             }
-            foreach ($targets as $target) {
+            foreach ($detail['addons'] as $selection) {
+                $candidates = $this->addonRecipeCandidates($selectedRecipes, $selection);
+                if (count($candidates) !== 1) {
+                    $resolutionErrors[] = ['order_detail_id' => $detail['order_detail_id'], 'addon_id' => $selection['id'],
+                        'reason' => count($candidates) ? 'ambiguous_addon_option' : 'missing_addon_configuration'];
+                    continue;
+                }
+                $optionId = array_keys($candidates)[0];
+                $targets[] = ['id' => $optionId, 'type' => 'addon', 'addon_id' => $selection['id'],
+                    'quantity' => $selection['quantity']];
+            }
+            foreach ($targets as $targetIndex => $target) {
                 $optionListId = $target['id'];
-                $recipeGroups = $target['type'] === 'addon' ? $recipesByAddOn : $recipesByFood;
+                $recipeGroups = $recipesByFood;
                 $recipeGroup = $recipeGroups->get($optionListId);
                 $recipe = $this->pickRecipeAsOf($recipeGroups, $optionListId, $detail['order_date']);
 
@@ -200,7 +213,9 @@ class OrderRecipeUsageController extends Controller
                     continue;
                 }
 
-                foreach ($recipe->dtls as $component) {
+                $components = $target['type'] === 'addon'
+                    ? $recipe->addonDtls->where('addon_id', $target['addon_id']) : $recipe->dtls;
+                foreach ($components as $component) {
                     $orderQty = (float) $detail['order_quantity'];
                     $productQty = (float) $component->quantity;
                     $packing = $this->packingMultiplier($component->packing_id);
@@ -238,11 +253,12 @@ class OrderRecipeUsageController extends Controller
                             4
                         );
                     }
-                    $sourceKey = $target['type'] . ':' . $optionListId . ':' . $recipe->id;
+                    $sourceKey = $target['type'] . ':' . $optionListId . ':' . ($target['addon_id'] ?? '') . ':' . $recipe->id . ':' . $targetIndex;
                     if (!isset($rowsToPersist[$rowKey]['_sources'][$sourceKey])) {
                         $rowsToPersist[$rowKey]['_sources'][$sourceKey] = [
                             'type' => $target['type'],
-                            'target_id' => (int) $optionListId,
+                            'target_id' => (int) ($target['addon_id'] ?? $optionListId),
+                            'option_list_id' => (int) $optionListId,
                             'food_recipe_id' => (int) $recipe->id,
                             'target_quantity' => (float) $target['quantity'],
                             'recipe_quantity' => 0,
@@ -257,6 +273,13 @@ class OrderRecipeUsageController extends Controller
             }
         }
 
+        // Never replace a range with partial consumption, including invalid base recipes.
+        if ($resolutionErrors || $unmatched['no_variation'] || $unmatched['no_option_ids'] || $unmatched['no_recipe']
+            || $unmatched['recipe_not_effective'] || $unmatched['empty_recipe'] || $unmatched['invalid_product']) {
+            return response()->json(['success' => false, 'message' => 'Ingredient usage could not be fully resolved. Existing usage preserved.',
+                'existing_usage_preserved' => true, 'inserted_rows' => 0, 'stale_rows_removed' => 0,
+                'unmatched' => $unmatched, 'resolution_errors' => $resolutionErrors], 422);
+        }
         foreach ($rowsToPersist as &$row) {
             $row = $this->finalizeUsageRow($row);
         }
@@ -482,41 +505,49 @@ class OrderRecipeUsageController extends Controller
         return array_values(array_unique(array_filter($ids)));
     }
 
-    /** Add-on quantities in POS JSON are totals for the order line. */
+    /** Preserve each independent selection and its option context. Quantities are line totals. */
     private function extractAddOns(array $variations, $topLevelPayload): array
     {
-        $nested = [];
+        $selections = [];
         foreach ($variations as $variation) {
-            if (is_array($variation) && isset($variation['addons'])) {
-                $this->collectAddOns($variation['addons'], $nested);
+            if (!is_array($variation)) continue;
+            $options = [];
+            foreach (($variation['values'] ?? []) as $value) {
+                if (!is_array($value)) continue;
+                $optionId = (int) ($value['options_list_id'] ?? $value['option_list_id'] ?? 0);
+                if ($optionId) $options[(int) ($value['option_id'] ?? 0)] = $optionId;
+            }
+            foreach ($this->decodeVariation($variation['addons'] ?? []) as $addon) {
+                $optionIds = array_values(array_unique($options));
+                if (!empty($addon['option_id'])) {
+                    // An explicit but unmatched association must never fall back to another option.
+                    $optionIds = isset($options[(int) $addon['option_id']])
+                        ? [$options[(int) $addon['option_id']]] : [-1];
+                }
+                $this->appendAddOnSelection($selections, $addon, $optionIds);
             }
         }
-
-        // Some clients also write order-level add_ons. Prefer variation values
-        // for the same ID, because they may duplicate the order-level snapshot.
-        $topLevel = [];
-        $this->collectAddOns($topLevelPayload, $topLevel);
-        foreach ($topLevel as $id => $quantity) {
-            if (!isset($nested[$id])) $nested[$id] = $quantity;
+        foreach ($this->decodeVariation($topLevelPayload) as $addon) {
+            $this->appendAddOnSelection($selections, $addon, []);
         }
-        return $nested;
+        return $selections;
     }
 
-    private function collectAddOns($payload, array &$quantities): void
+    private function addonRecipeCandidates(array $selectedRecipes, array $selection): array
     {
-        if (is_string($payload)) {
-            $payload = json_decode($payload, true);
+        $candidates = [];
+        foreach ($selectedRecipes as $optionId => $recipe) {
+            if (!empty($selection['option_ids']) && !in_array((int) $optionId, $selection['option_ids'], true)) continue;
+            if ($recipe && $recipe->addonDtls->contains('addon_id', $selection['id'])) $candidates[$optionId] = $recipe;
         }
-        if (!is_array($payload)) return;
+        return $candidates;
+    }
 
-        foreach ($payload as $addon) {
-            if (!is_array($addon) || !isset($addon['id']) || !is_numeric($addon['id'])
-                || !isset($addon['quantity']) || !is_numeric($addon['quantity'])) continue;
-            $id = (int) $addon['id'];
-            $quantity = (float) $addon['quantity'];
-            if ($id <= 0 || $quantity <= 0) continue;
-            $quantities[$id] = ($quantities[$id] ?? 0) + $quantity;
-        }
+    private function appendAddOnSelection(array &$selections, $addon, array $optionIds): void
+    {
+        if (!is_array($addon) || !is_numeric($addon['id'] ?? null) || !is_numeric($addon['quantity'] ?? null)
+            || (int) $addon['id'] <= 0 || (float) $addon['quantity'] <= 0) return;
+        $selections[] = ['id' => (int) $addon['id'], 'quantity' => (float) $addon['quantity'], 'option_ids' => $optionIds];
     }
 
     /**
