@@ -285,7 +285,6 @@ class FoodRecipeController extends Controller
     public function ingredientSearch(Request $request)
     {
         $term = trim((string) $request->input('term', ''));
-        if ($term === '') return response()->json([]);
         $rows = DB::table('tbl_purc_product_barcode as b')
             ->join('tbl_purc_product as p', 'p.product_id', '=', 'b.product_id')
             ->join('tbl_defi_uom as u', 'u.uom_id', '=', 'b.uom_id')
