@@ -38,7 +38,7 @@ class FoodRecipeController extends Controller
                 $data['permission'] = self::$menu_dtl_id . '-edit';
                 $data['page_data'] = array_merge($data['page_data'], Utilities::editForm());
                 $data['id'] = $id;
-                $data['current'] = FoodRecipe::with(['addonDtls', 'dtls.product', 'dtls.uom', 'dtls.packing', 'option', 'addOn'])->where('id', $id)->where(Utilities::currentBCB())->first();
+                $data['current'] = FoodRecipe::with(['addonDtls.uom', 'dtls.product', 'dtls.uom', 'dtls.packing', 'option', 'addOn'])->where('id', $id)->where(Utilities::currentBCB())->first();
                 foreach ($data['current']->dtls as $detail) {
                     $storedProductValue = trim((string) $detail->product_id);
                     $barcode = null;
@@ -280,6 +280,24 @@ class FoodRecipeController extends Controller
         }
         DB::commit();
         return $this->jsonSuccessResponse($data, trans('message.delete'), 200);
+    }
+
+    public function ingredientSearch(Request $request)
+    {
+        $term = trim((string) $request->input('term', ''));
+        if ($term === '') return response()->json([]);
+        $rows = DB::table('tbl_purc_product_barcode as b')
+            ->join('tbl_purc_product as p', 'p.product_id', '=', 'b.product_id')
+            ->join('tbl_defi_uom as u', 'u.uom_id', '=', 'b.uom_id')
+            ->where('b.business_id', auth()->user()->business_id)
+            ->where(function ($query) use ($term) {
+                $query->where('b.product_barcode_barcode', 'like', '%' . $term . '%')
+                    ->orWhereRaw('LOWER(p.product_name) LIKE ?', ['%' . strtolower($term) . '%']);
+            })
+            ->select('b.product_id', 'b.product_barcode_barcode as barcode', 'p.product_name',
+                'b.uom_id', 'u.uom_name', 'b.product_barcode_packing as packing_id')
+            ->orderBy('p.product_name')->limit(30)->get();
+        return response()->json($rows);
     }
 
     private function linkedAddons($optionId)

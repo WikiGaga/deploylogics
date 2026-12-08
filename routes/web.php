@@ -1345,6 +1345,7 @@ Route::group(['middleware' => ['auth']], function () {
             Route::post('form/{id?}','Inventory\FoodRecipeController@store');
             Route::post('delete/{id}','Inventory\FoodRecipeController@destroy');
             Route::post('get-food-detail','Inventory\FoodRecipeController@getFoodDetailData');
+            Route::get('ingredient-search','Inventory\FoodRecipeController@ingredientSearch');
         });
 
         Route::prefix('formulation')->group(function () {
