@@ -291,9 +291,11 @@ class FoodRecipeController extends Controller
             ->where('b.business_id', auth()->user()->business_id)
             ->where(function ($query) use ($term) {
                 $query->where('b.product_barcode_barcode', 'like', '%' . $term . '%')
-                    ->orWhereRaw('LOWER(p.product_name) LIKE ?', ['%' . strtolower($term) . '%']);
+                    ->orWhereRaw('LOWER(p.product_name) LIKE ?', ['%' . strtolower($term) . '%'])
+                    ->orWhere('p.product_arabic_name', 'like', '%' . $term . '%');
             })
             ->select('b.product_id', 'b.product_barcode_barcode as barcode', 'p.product_name',
+                'p.product_arabic_name', 'b.product_barcode_variant as variant',
                 'b.uom_id', 'u.uom_name', 'b.product_barcode_packing as packing_id')
             ->orderBy('p.product_name')->limit(30)->get();
         return response()->json($rows);
@@ -301,8 +303,8 @@ class FoodRecipeController extends Controller
 
     private function linkedAddons($optionId)
     {
-        return DB::table('options_list_addons as p')->join('add_ons as a', 'a.id', '=', 'p.addon_id')
-            ->where('p.options_list_id', $optionId)->select('a.id', 'a.name')->orderBy('a.name')->get();
+        return DB::table('food_option_addons as p')->join('add_ons as a', 'a.id', '=', 'p.addon_id')
+            ->where('p.option_list_id', $optionId)->select('a.id', 'a.name')->orderBy('a.name')->get();
     }
 
 }

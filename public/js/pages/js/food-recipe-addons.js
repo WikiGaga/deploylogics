@@ -38,7 +38,7 @@ $(function () {
         $('<tr>').append(['Sr.', 'Barcode', 'Product Name', 'UOM', 'Packing', 'Qty', 'Action'].map(function (label) { return $('<th>').text(label); })).appendTo(head);
         var entry = $('<tr>', {'class': 'recipe-addon-entry'}).appendTo(head);
         $('<td>').appendTo(entry);
-        var searchCell = $('<td>').appendTo(entry), search = $('<input>', {type: 'text', 'class': 'form-control erp-form-control-sm', placeholder: 'Barcode / product', 'aria-label': name + ' ingredient search'}).appendTo(searchCell);
+        var searchCell = $('<td>').appendTo(entry), search = $('<input>', {type: 'text', 'class': 'form-control erp-form-control-sm', placeholder: 'Barcode / product / Arabic name', 'aria-label': name + ' ingredient search'}).appendTo(searchCell);
         function displayCell() { return $('<input>', {type: 'text', readonly: true, 'class': 'form-control erp-form-control-sm'}).appendTo($('<td>').appendTo(entry)); }
         var nameCell = displayCell(), uomCell = displayCell(), packingCell = displayCell();
         var quantity = $('<input>', {type: 'number', step: 'any', 'class': 'form-control erp-form-control-sm text-right', 'aria-label': 'Ingredient quantity'}).appendTo($('<td>').appendTo(entry));
@@ -70,10 +70,23 @@ $(function () {
             var line = $('<div>', {'class': 'recipe-addon-search-result'});
             $('<span>').text(product.barcode).appendTo(line);
             $('<span>').text(product.product_name).appendTo(line);
+            $('<span>', {dir: 'auto'}).text(product.product_arabic_name || '').appendTo(line);
             $('<span>').text(product.uom_name).appendTo(line);
             $('<span>').text(product.packing_id).appendTo(line);
+            $('<span>', {dir: 'auto'}).text(product.variant || '').appendTo(line);
             return $('<li>').append(line).appendTo(ul);
         };
+        search.autocomplete('instance')._renderMenu = function (ul, items) {
+            var header = $('<li>', {'class': 'recipe-addon-search-header', role: 'presentation'});
+            var line = $('<div>', {'class': 'recipe-addon-search-result'}).appendTo(header);
+            ['Barcode', 'Name', 'Arabic Name', 'UOM', 'Packing', 'Variant'].forEach(function (label) {
+                $('<span>').text(label).appendTo(line);
+            });
+            ul.append(header);
+            var instance = this;
+            items.forEach(function (item) { instance._renderItemData(ul, item); });
+        };
+        search.autocomplete('widget').menu('option', 'items', '> li:not(.recipe-addon-search-header)');
         add.on('click', function () {
             if (!selected) { toastr.error('Select an ingredient from this add-on barcode search.'); search.focus(); return; }
             var qty = Number(quantity.val());

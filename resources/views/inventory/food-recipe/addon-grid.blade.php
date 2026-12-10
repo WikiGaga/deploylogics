@@ -11,7 +11,9 @@
     #recipe-addon-editor .recipe-addon-grid .btn { padding: 2px 5px; border-radius: 0; }
     .recipe-addon-search-menu { position: absolute; z-index: 10050; list-style: none; padding: 0; margin: 0; max-height: 260px; overflow-y: auto; overflow-x: hidden; background: white; border: 1px solid #b9becb; box-shadow: 0 4px 12px #0002; font-size: 12px; }
     .recipe-addon-search-menu li { list-style: none; padding: 0; margin: 0; border-bottom: 1px solid #e5e7eb; cursor: pointer; }
-    .recipe-addon-search-result { display: grid; grid-template-columns: 28% 48% 14% 10%; padding: 7px 8px; gap: 0; }
+    .recipe-addon-search-result { display: grid; grid-template-columns: 22% 24% 20% 8% 8% 18%; padding: 7px 8px; gap: 0; }
+    .recipe-addon-search-menu .recipe-addon-search-header { position: sticky; top: 0; z-index: 1; background: #5867dd; color: white; font-weight: 600; cursor: default; }
+    .recipe-addon-search-menu .recipe-addon-search-header:hover { background: #5867dd; color: white; }
     .recipe-addon-search-result span { padding: 0 5px; overflow-wrap: anywhere; }
     .recipe-addon-search-menu .ui-state-active, .recipe-addon-search-menu li:hover { background: #edf1ff; color: #273c8c; border: 0; }
 </style>
