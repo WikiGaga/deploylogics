@@ -68,7 +68,7 @@
                         <div class="row form-group-block">
                             <div class="col-lg-4">
                                 <div class="row">
-                                    <label class="col-lg-6 erp-col-form-label">Date:</label>
+                                    <label class="col-lg-6 erp-col-form-label" title="This recipe applies to orders on or after this date.">Effective Date:</label>
                                     <div class="col-lg-6">
                                         <div class="input-group date">
                                             <input type="text" name="formulation_date"

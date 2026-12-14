@@ -9,6 +9,27 @@ use ReflectionMethod;
 
 class OrderRecipeAddOnParsingTest extends TestCase
 {
+    public function testFutureRecipeIsIdentifiedForSkippingWithoutTreatingUnconfiguredFoodAsFuture(): void
+    {
+        $futureRecipe = (object) ['recipe_date' => '2026-12-14'];
+        $groups = collect([34 => collect([$futureRecipe])]);
+        $selected = [
+            34 => $this->invokeHelper('pickRecipeAsOf', [$groups, 34, \Illuminate\Support\Carbon::parse('2026-12-09')]),
+            99 => null,
+        ];
+        $this->assertSame([34], $this->invokeHelper('notEffectiveRecipeIds', [$groups, $selected]));
+    }
+
+    public function testOlderEffectiveRecipeIsUsedWhenLatestRecipeIsInFuture(): void
+    {
+        $future = (object) ['id' => 8, 'recipe_date' => '2026-12-14'];
+        $older = (object) ['id' => 7, 'recipe_date' => '2026-12-01'];
+        $groups = collect([34 => collect([$future, $older])]);
+        $selected = $this->invokeHelper('pickRecipeAsOf', [$groups, 34, \Illuminate\Support\Carbon::parse('2026-12-09')]);
+        $this->assertSame($older, $selected);
+        $this->assertSame([], $this->invokeHelper('notEffectiveRecipeIds', [$groups, [34 => $selected]]));
+    }
+
     private function invokeHelper($name, array $arguments)
     {
         $method = new ReflectionMethod(OrderRecipeUsageController::class, $name);

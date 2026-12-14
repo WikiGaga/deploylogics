@@ -191,7 +191,7 @@ var KTFormWidgets = function() {
                                 + ', no option: ' + (unmatched.no_option_ids || 0)
                                 + ', skipped unconfigured recipes: ' + (unmatched.no_recipe || 0)
                                 + ', skipped unconfigured add-on selections: ' + (unmatched.no_addon_recipe || 0)
-                                + ', recipe date after order date: ' + (unmatched.recipe_not_effective || 0)
+                                + ', skipped recipe targets effective after order date: ' + (unmatched.recipe_not_effective || 0)
                                 + ', empty recipe: ' + (unmatched.empty_recipe || 0)
                                 + ', invalid product ID: ' + (unmatched.invalid_product || 0) + ').';
                         }
@@ -210,7 +210,8 @@ var KTFormWidgets = function() {
                         } else {
                             toastr.warning(message);
                         }
-                        ingredientFeedback.empty();
+                        ingredientFeedback.empty().removeClass().addClass('mt-3')
+                            .append($('<div>', {'class': 'alert mb-0 ' + (unmatchedTotal > 0 || !response.inserted_rows ? 'alert-warning' : 'alert-success')}).text(message));
                     } else {
                         ingredientFeedback
                             .removeClass()

@@ -193,6 +193,16 @@ class OrderRecipeUsageController extends Controller
             foreach ($detail['option_list_ids'] as $optionId) {
                 $selectedRecipes[$optionId] = $this->pickRecipeAsOf($recipesByFood, $optionId, $detail['order_date']);
             }
+            $notEffectiveIds = $this->notEffectiveRecipeIds($recipesByFood, $selectedRecipes);
+            if ($notEffectiveIds) {
+                // Do not backdate recipes or rebuild an order with only some of its components.
+                $unmatched['recipe_not_effective'] += count($notEffectiveIds);
+                $unmatched['recipe_not_effective_ids'] = array_merge(
+                    $unmatched['recipe_not_effective_ids'], $notEffectiveIds
+                );
+                $skippedDetailIds[] = $detail['order_detail_id'];
+                continue;
+            }
             foreach ($detail['addons'] as $selection) {
                 if (!empty($selection['option_ids']) && $selection['option_ids'] !== [-1]
                     && !$this->hasConfiguredRecipe($recipesByFood, $selection['option_ids'])) continue;
@@ -299,7 +309,7 @@ class OrderRecipeUsageController extends Controller
 
         // Unconfigured foods are skipped; broken configured recipes still block partial writes.
         if ($resolutionErrors || $unmatched['no_variation'] || $unmatched['no_option_ids']
-            || $unmatched['recipe_not_effective'] || $unmatched['empty_recipe'] || $unmatched['invalid_product']) {
+            || $unmatched['empty_recipe'] || $unmatched['invalid_product']) {
             return response()->json(['success' => false, 'message' => 'Ingredient usage could not be fully resolved. Existing usage preserved.',
                 'existing_usage_preserved' => true, 'inserted_rows' => 0, 'stale_rows_removed' => 0,
                 'unmatched' => $unmatched, 'resolution_errors' => $resolutionErrors], 422);
@@ -394,6 +404,15 @@ class OrderRecipeUsageController extends Controller
             if ($recipes->has($id)) return true;
         }
         return false;
+    }
+
+    private function notEffectiveRecipeIds($recipes, array $selectedRecipes): array
+    {
+        $ids = [];
+        foreach ($selectedRecipes as $id => $recipe) {
+            if (!$recipe && $recipes->has($id)) $ids[] = $id;
+        }
+        return $ids;
     }
 
     /** Resolve only selected concrete options, using the containing food's catalogue. */
