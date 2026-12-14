@@ -145,10 +145,9 @@ class OrderRecipeUsageController extends Controller
             ], 422);
         }
 
-        $recipeQuery = function ($ids, $type) use ($branchId) {
+        $recipeQuery = function ($ids, $type) {
             if (empty($ids)) return collect();
             return FoodRecipe::with(['dtls', 'addonDtls'])
-                ->where('branch_id', $branchId)
                 ->where(Utilities::currentBC())
                 ->whereIn('food_id', $ids)
                 ->where('recipe_type', $type)

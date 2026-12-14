@@ -95,7 +95,10 @@ class ListingAdvanceController extends Controller
             $where = 'where ';
 
             // fix where
-            if (strtolower((string) $case_name) === 'production-consumption') {
+            if (strcasecmp(trim((string) $table_name), 'food_recipes') === 0) {
+                $where .= '('.$tbl_1_alias.'business_id = '.(int) auth()->user()->business_id
+                    .' AND '.$tbl_1_alias.'company_id = '.(int) auth()->user()->company_id.')';
+            } elseif (strtolower((string) $case_name) === 'production-consumption') {
                 // PC rows belong to the currently selected branch. Do not let a
                 // business-wide Listing Studio configuration leak other branches.
                 $where .= '('.$tbl_1_alias.'business_id = '.(int) auth()->user()->business_id

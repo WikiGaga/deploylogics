@@ -34,11 +34,11 @@ class FoodRecipeController extends Controller
         ;
         $data['page_data']['create'] = '/' . self::$redirect_url . $this->prefixCreatePage;
         if (isset($id)) {
-            if (FoodRecipe::where('id', $id)->where(Utilities::currentBCB())->exists()) {
+            if (FoodRecipe::where('id', $id)->where(Utilities::currentBC())->exists()) {
                 $data['permission'] = self::$menu_dtl_id . '-edit';
                 $data['page_data'] = array_merge($data['page_data'], Utilities::editForm());
                 $data['id'] = $id;
-                $data['current'] = FoodRecipe::with(['addonDtls.uom', 'dtls.product', 'dtls.uom', 'dtls.packing', 'option', 'addOn'])->where('id', $id)->where(Utilities::currentBCB())->first();
+                $data['current'] = FoodRecipe::with(['addonDtls.uom', 'dtls.product', 'dtls.uom', 'dtls.packing', 'option', 'addOn'])->where('id', $id)->where(Utilities::currentBC())->first();
                 foreach ($data['current']->dtls as $detail) {
                     $storedProductValue = trim((string) $detail->product_id);
                     $barcode = null;
@@ -149,7 +149,7 @@ class FoodRecipeController extends Controller
             return $this->jsonErrorResponse($data, 'The selected recipe target is invalid for this branch.', 422);
         }
 
-        $existing = isset($id) ? FoodRecipe::where('id', $id)->where(Utilities::currentBCB())->firstOrFail() : null;
+        $existing = isset($id) ? FoodRecipe::where('id', $id)->where(Utilities::currentBC())->firstOrFail() : null;
         if ($existing && $existing->recipe_type === 'addon') {
             return $this->jsonErrorResponse([], 'Legacy add-on recipes are read-only. Configure adjustments on a food recipe.', 422);
         }
@@ -191,7 +191,8 @@ class FoodRecipeController extends Controller
             $foodRecipe->notes = $request->formulation_remarks;
             $foodRecipe->business_id = auth()->user()->business_id;
             $foodRecipe->company_id = auth()->user()->company_id;
-            $foodRecipe->branch_id = auth()->user()->branch_id;
+            // Retain the originating branch for audit; recipes are company-wide.
+            if (!$existing) $foodRecipe->branch_id = auth()->user()->branch_id;
             $foodRecipe->save();
 
             // Delete existing details
@@ -252,7 +253,7 @@ class FoodRecipeController extends Controller
         $data = [];
         DB::beginTransaction();
         try {
-            $foodRecipe = FoodRecipe::where('id', $id)->where(Utilities::currentBCB())->first();
+            $foodRecipe = FoodRecipe::where('id', $id)->where(Utilities::currentBC())->first();
 
             if (!$foodRecipe) {
                 DB::rollBack();

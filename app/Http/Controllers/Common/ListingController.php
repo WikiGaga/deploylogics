@@ -243,7 +243,10 @@ class ListingController extends Controller
         //    dump($listing_studio_query);
                 /* start set {~where clause~} */
             $where = 'where ';
-            if(isset($listing_studio_query->listing_business_or_branch)){
+            if (strcasecmp(trim((string) $listing->listing_studio_table_name), 'food_recipes') === 0) {
+                $where .= '('.$tbl_1_alias.'business_id = '.(int) auth()->user()->business_id
+                    .' AND '.$tbl_1_alias.'company_id = '.(int) auth()->user()->company_id.')';
+            } elseif(isset($listing_studio_query->listing_business_or_branch)){
                 if($listing_studio_query->listing_business_or_branch == 'branch'){
                     $where .= '('.$tbl_1_alias.'business_id = '.auth()->user()->business_id.' AND '.$tbl_1_alias.'company_id = '.auth()->user()->company_id.' AND '.$tbl_1_alias.'branch_id = '.auth()->user()->branch_id.')';
                 }else{
