@@ -159,16 +159,18 @@ class FoodRecipeController extends Controller
         }
         foreach ($request->input('pd', []) as $row) {
             if (!TblPurcProductBarcode::where('product_id', $row['product_id'])
-                ->where('product_barcode_barcode', $row['pd_barcode'])->where('uom_id', $row['pd_uom'])->exists()) {
-                return $this->jsonErrorResponse([], 'Invalid base ingredient barcode or UOM.', 422);
+                ->where('product_barcode_barcode', $row['pd_barcode'])->where('uom_id', $row['pd_uom'])
+                ->where('product_barcode_packing', $row['pd_packing'])->exists()) {
+                return $this->jsonErrorResponse([], 'Invalid base ingredient barcode, UOM or packing.', 422);
             }
         }
         foreach ($request->input('addon_pd', []) as $row) {
             if (!in_array((string) $row['addon_id'], $allowed, true)) {
                 return $this->jsonErrorResponse([], 'An add-on is not linked to this food option.', 422);
             }
-            if (!TblPurcProductBarcode::where('product_id', $row['product_id'])->where('uom_id', $row['uom_id'])->exists()) {
-                return $this->jsonErrorResponse([], 'Invalid ingredient UOM.', 422);
+            if (!TblPurcProductBarcode::where('product_id', $row['product_id'])->where('uom_id', $row['uom_id'])
+                ->where('product_barcode_packing', $row['packing_id'])->exists()) {
+                return $this->jsonErrorResponse([], 'Invalid ingredient UOM or packing.', 422);
             }
         }
         DB::beginTransaction();

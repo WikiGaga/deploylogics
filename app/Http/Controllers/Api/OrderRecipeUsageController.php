@@ -93,9 +93,16 @@ class OrderRecipeUsageController extends Controller
         $optionListIds = [];
         $addOnIds = [];
         $structuredDetails = [];
+        $optionMappings = [];
 
         foreach ($orderDetails as $detail) {
             $variations = $this->decodeVariation($detail->variation);
+            $foodId = (int) $detail->food_id;
+            if (!isset($optionMappings[$foodId])) {
+                $optionMappings[$foodId] = DB::table('variation_options')
+                    ->where('food_id', $foodId)->pluck('options_list_id', 'id')->all();
+            }
+            $variations = $this->resolveVariationOptions($variations, $optionMappings[$foodId]);
             $addons = $this->extractAddOns($variations, $detail->add_ons);
             if (empty($variations) && empty($addons)) {
                 $unmatched['no_variation']++;
@@ -154,24 +161,31 @@ class OrderRecipeUsageController extends Controller
 
         if ($recipesByFood->isEmpty()) {
             $unmatched['no_recipe'] = count($optionListIds);
-            $unmatched['no_addon_recipe'] = count($addOnIds);
             $unmatched['option_list_ids'] = array_slice($optionListIds, 0, 50);
 
             return response()->json([
-                'success' => false,
-                'message' => 'No recipes found for the supplied option list identifiers.',
+                'success' => true,
+                'message' => 'No configured recipes matched these orders. Existing usage preserved.',
                 'inserted_rows' => 0,
                 'stale_rows_removed' => 0,
                 'existing_usage_preserved' => true,
                 'unmatched' => $unmatched,
                 'data' => [],
-            ], 422);
+            ]);
         }
 
         $rowsToPersist = [];
         $resolvedProductIds = [];
+        $skippedDetailIds = [];
 
         foreach ($structuredDetails as $detail) {
+            // Recipes are optional. Leave unconfigured order lines untouched,
+            // rather than treating their selected add-ons as broken recipes.
+            if (!$this->hasConfiguredRecipe($recipesByFood, $detail['option_list_ids'])) {
+                $unmatched['no_recipe']++;
+                $skippedDetailIds[] = $detail['order_detail_id'];
+                continue;
+            }
             $targets = [];
             foreach ($detail['option_list_ids'] as $optionListId) {
                 $targets[] = ['id' => $optionListId, 'type' => 'option', 'quantity' => $detail['order_quantity']];
@@ -181,13 +195,19 @@ class OrderRecipeUsageController extends Controller
                 $selectedRecipes[$optionId] = $this->pickRecipeAsOf($recipesByFood, $optionId, $detail['order_date']);
             }
             foreach ($detail['addons'] as $selection) {
-                $candidates = $this->addonRecipeCandidates($selectedRecipes, $selection);
-                if (count($candidates) !== 1) {
-                    $resolutionErrors[] = ['order_detail_id' => $detail['order_detail_id'], 'addon_id' => $selection['id'],
-                        'reason' => count($candidates) ? 'ambiguous_addon_option' : 'missing_addon_configuration'];
+                if (!empty($selection['option_ids']) && $selection['option_ids'] !== [-1]
+                    && !$this->hasConfiguredRecipe($recipesByFood, $selection['option_ids'])) continue;
+                $resolution = $this->resolveAddOnRecipe($selectedRecipes, $selection);
+                if ($resolution['status'] === 'skip') {
+                    $unmatched['no_addon_recipe']++;
                     continue;
                 }
-                $optionId = array_keys($candidates)[0];
+                if ($resolution['status'] === 'error') {
+                    $resolutionErrors[] = ['order_detail_id' => $detail['order_detail_id'], 'addon_id' => $selection['id'],
+                        'reason' => $resolution['reason']];
+                    continue;
+                }
+                $optionId = $resolution['option_list_id'];
                 $targets[] = ['id' => $optionId, 'type' => 'addon', 'addon_id' => $selection['id'],
                     'quantity' => $selection['quantity']];
             }
@@ -278,8 +298,8 @@ class OrderRecipeUsageController extends Controller
             }
         }
 
-        // Never replace a range with partial consumption, including invalid base recipes.
-        if ($resolutionErrors || $unmatched['no_variation'] || $unmatched['no_option_ids'] || $unmatched['no_recipe']
+        // Unconfigured foods are skipped; broken configured recipes still block partial writes.
+        if ($resolutionErrors || $unmatched['no_variation'] || $unmatched['no_option_ids']
             || $unmatched['recipe_not_effective'] || $unmatched['empty_recipe'] || $unmatched['invalid_product']) {
             return response()->json(['success' => false, 'message' => 'Ingredient usage could not be fully resolved. Existing usage preserved.',
                 'existing_usage_preserved' => true, 'inserted_rows' => 0, 'stale_rows_removed' => 0,
@@ -297,14 +317,14 @@ class OrderRecipeUsageController extends Controller
 
         if (empty($rowsToPersist)) {
             return response()->json([
-                'success' => false,
-                'message' => 'No ingredient usage rows were generated for persistence.',
+                'success' => true,
+                'message' => 'No configured recipe usage was generated. Existing usage preserved.',
                 'inserted_rows' => 0,
                 'stale_rows_removed' => 0,
                 'existing_usage_preserved' => true,
                 'unmatched' => $unmatched,
                 'data' => [],
-            ], 422);
+            ]);
         }
 
         $summary = [];
@@ -315,7 +335,7 @@ class OrderRecipeUsageController extends Controller
         try {
             // Rebuild the selected range so changes to order quantities,
             // variations, or recipes cannot leave stale ingredient rows behind.
-            $deletedStale = $this->deleteUsageForRange($branchId, $dateFrom, $dateTo);
+            $deletedStale = $this->deleteUsageForRange($branchId, $dateFrom, $dateTo, $skippedDetailIds);
 
             foreach ($rowsToPersist as $row) {
                 OrderRecipeUsage::create($row);
@@ -357,11 +377,45 @@ class OrderRecipeUsageController extends Controller
         ]);
     }
 
-    private function deleteUsageForRange($branchId, Carbon $dateFrom, Carbon $dateTo)
+    private function deleteUsageForRange($branchId, Carbon $dateFrom, Carbon $dateTo, array $preservedDetailIds = [])
     {
         return OrderRecipeUsage::where('restaurant_id', $branchId)
             ->whereBetween('usage_date', [$dateFrom->toDateString(), $dateTo->toDateString()])
+            ->when(!empty($preservedDetailIds), function ($query) use ($preservedDetailIds) {
+                foreach (array_chunk($preservedDetailIds, 900) as $ids) {
+                    $query->whereNotIn('order_detail_id', $ids);
+                }
+            })
             ->delete();
+    }
+
+    private function hasConfiguredRecipe($recipes, array $ids): bool
+    {
+        foreach ($ids as $id) {
+            if ($recipes->has($id)) return true;
+        }
+        return false;
+    }
+
+    /** Resolve only selected concrete options, using the containing food's catalogue. */
+    private function resolveVariationOptions(array $variations, array $mapping): array
+    {
+        foreach ($variations as &$variation) {
+            if (!is_array($variation)) continue;
+            $values = $this->decodeVariation($variation['values'] ?? []);
+            foreach ($values as &$value) {
+                if (!is_array($value)) continue;
+                $concreteId = (int) ($value['option_id'] ?? 0);
+                if (empty($value['options_list_id']) && empty($value['option_list_id'])
+                    && !empty($mapping[$concreteId])) {
+                    $value['options_list_id'] = (int) $mapping[$concreteId];
+                }
+            }
+            unset($value);
+            $variation['values'] = $values;
+        }
+        unset($variation);
+        return $variations;
     }
 
     private function finalizeUsageRow(array $row): array
@@ -550,6 +604,20 @@ class OrderRecipeUsageController extends Controller
             if ($recipe && $recipe->addonDtls->contains('addon_id', $selection['id'])) $candidates[$optionId] = $recipe;
         }
         return $candidates;
+    }
+
+    private function resolveAddOnRecipe(array $selectedRecipes, array $selection): array
+    {
+        // Missing recipe configuration is optional; an unknown association is not.
+        if ($selection['option_ids'] === [-1]) {
+            return ['status' => 'error', 'reason' => 'unresolved_addon_option'];
+        }
+        $candidates = $this->addonRecipeCandidates($selectedRecipes, $selection);
+        if (!$candidates) return ['status' => 'skip'];
+        if (count($candidates) > 1) {
+            return ['status' => 'error', 'reason' => 'ambiguous_addon_option'];
+        }
+        return ['status' => 'resolved', 'option_list_id' => array_keys($candidates)[0]];
     }
 
     private function appendAddOnSelection(array &$selections, $addon, array $optionIds): void

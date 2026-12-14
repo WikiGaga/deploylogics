@@ -9,12 +9,102 @@ use ReflectionMethod;
 
 class OrderRecipeAddOnParsingTest extends TestCase
 {
+    private function invokeHelper($name, array $arguments)
+    {
+        $method = new ReflectionMethod(OrderRecipeUsageController::class, $name);
+        $method->setAccessible(true);
+        return $method->invokeArgs((new ReflectionClass(OrderRecipeUsageController::class))->newInstanceWithoutConstructor(), $arguments);
+    }
+
+    public function testConcretePosOptionResolvesToListAndKeepsAddonLineQuantity(): void
+    {
+        $variations = $this->invokeHelper('resolveVariationOptions', [[[
+            'values' => [['option_id' => 72, 'label' => 'Medium']],
+            'addons' => [['id' => 11, 'quantity' => 3, 'option_id' => 72]],
+        ]], [72 => 34]]);
+        $this->assertSame([34], $this->invokeHelper('extractOptionListIdsFromVariations', [$variations]));
+        $this->assertSame([['id' => 11, 'quantity' => 3.0, 'option_ids' => [34]]], $this->addons($variations));
+    }
+
+    public function testUnknownConcreteOptionDoesNotGuessRecipeFromAnotherFood(): void
+    {
+        $variations = $this->invokeHelper('resolveVariationOptions', [[[
+            'values' => [['option_id' => 999]],
+            'addons' => [['id' => 11, 'quantity' => 1, 'option_id' => 999]],
+        ]], [72 => 34]]);
+        $this->assertSame([], $this->invokeHelper('extractOptionListIdsFromVariations', [$variations]));
+        $this->assertSame([-1], $this->addons($variations)[0]['option_ids']);
+    }
+
+    public function testSavedListContextSurvivesCatalogueChanges(): void
+    {
+        $variations = $this->invokeHelper('resolveVariationOptions', [[[
+            'values' => '[{"option_id":72,"options_list_id":34}]',
+        ]], [72 => 99]]);
+        $this->assertSame([34], $this->invokeHelper('extractOptionListIdsFromVariations', [$variations]));
+    }
+
+    public function testOnlyConfiguredOptionListsRequireRecipeProcessing(): void
+    {
+        $recipes = collect([34 => collect([(object) ['id' => 8]])]);
+        $this->assertFalse($this->invokeHelper('hasConfiguredRecipe', [$recipes, [100, 101]]));
+        $this->assertTrue($this->invokeHelper('hasConfiguredRecipe', [$recipes, [34]]));
+        $this->assertTrue($this->invokeHelper('hasConfiguredRecipe', [$recipes, [34, 100]]));
+    }
+
+    public function testRecipeIsNotAppliedBeforeItsEffectiveDate(): void
+    {
+        $recipe = (object) ['recipe_date' => '2026-12-14'];
+        $this->assertFalse($this->invokeHelper('recipeAppliesOnDate', [$recipe, \Illuminate\Support\Carbon::parse('2026-12-09')]));
+        $this->assertTrue($this->invokeHelper('recipeAppliesOnDate', [$recipe, \Illuminate\Support\Carbon::parse('2026-12-14')]));
+    }
+
     private function addons(array $variations, $topLevel = '[]'): array
     {
         $method = new ReflectionMethod(OrderRecipeUsageController::class, 'extractAddOns');
         $method->setAccessible(true);
         $controller = (new ReflectionClass(OrderRecipeUsageController::class))->newInstanceWithoutConstructor();
         return $method->invoke($controller, $variations, $topLevel);
+    }
+
+    public function testSelectedAddonWithoutRecipeIsSkippedButConfiguredAddonResolves(): void
+    {
+        $recipe = (object) ['addonDtls' => collect([(object) ['addon_id' => 11]])];
+        $selection = ['id' => 5, 'quantity' => 2.0, 'option_ids' => [34]];
+        $this->assertSame(['status' => 'skip'], $this->invokeHelper('resolveAddOnRecipe', [[34 => $recipe], $selection]));
+        $selection['id'] = 11;
+        $this->assertSame(['status' => 'resolved', 'option_list_id' => 34],
+            $this->invokeHelper('resolveAddOnRecipe', [[34 => $recipe], $selection]));
+    }
+
+    public function testUnconfiguredTopLevelAddonIsOptionalButAmbiguousConfiguredAddonIsRejected(): void
+    {
+        $recipe = (object) ['addonDtls' => collect([(object) ['addon_id' => 11]])];
+        $selection = ['id' => 5, 'quantity' => 1.0, 'option_ids' => []];
+        $this->assertSame(['status' => 'skip'],
+            $this->invokeHelper('resolveAddOnRecipe', [[34 => $recipe, 35 => $recipe], $selection]));
+        $selection['id'] = 11;
+        $this->assertSame(['status' => 'error', 'reason' => 'ambiguous_addon_option'],
+            $this->invokeHelper('resolveAddOnRecipe', [[34 => $recipe, 35 => $recipe], $selection]));
+    }
+
+    public function testUnresolvedAssociationIsNotSilentlySkippedAsUnconfigured(): void
+    {
+        $selection = ['id' => 11, 'quantity' => 1.0, 'option_ids' => [-1]];
+        $this->assertSame(['status' => 'error', 'reason' => 'unresolved_addon_option'],
+            $this->invokeHelper('resolveAddOnRecipe', [[], $selection]));
+    }
+
+    public function testRepeatedSameAddonPreservesBothPurchasedQuantitiesAndOptionContext(): void
+    {
+        $selections = $this->addons([['values' => [['option_id' => 72, 'options_list_id' => 34]],
+            'addons' => [
+                ['id' => 11, 'quantity' => 1, 'option_id' => 72],
+                ['id' => 11, 'quantity' => 2, 'option_id' => 72],
+            ]]]);
+        $this->assertCount(2, $selections);
+        $this->assertSame(3.0, array_sum(array_column($selections, 'quantity')));
+        $this->assertSame([[34], [34]], array_column($selections, 'option_ids'));
     }
 
     public function testNestedAddOnQuantitiesAreTotalsAndRepeatedVariationsAreSummed(): void

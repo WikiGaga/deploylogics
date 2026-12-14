@@ -189,8 +189,8 @@ var KTFormWidgets = function() {
                             message += ' Unmatched lines: ' + unmatchedTotal
                                 + ' (no variation: ' + (unmatched.no_variation || 0)
                                 + ', no option: ' + (unmatched.no_option_ids || 0)
-                                + ', no recipe: ' + (unmatched.no_recipe || 0)
-                                + ', no add-on recipe: ' + (unmatched.no_addon_recipe || 0)
+                                + ', skipped unconfigured recipes: ' + (unmatched.no_recipe || 0)
+                                + ', skipped unconfigured add-on selections: ' + (unmatched.no_addon_recipe || 0)
                                 + ', recipe date after order date: ' + (unmatched.recipe_not_effective || 0)
                                 + ', empty recipe: ' + (unmatched.empty_recipe || 0)
                                 + ', invalid product ID: ' + (unmatched.invalid_product || 0) + ').';
