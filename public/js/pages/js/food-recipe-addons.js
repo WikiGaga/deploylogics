@@ -11,11 +11,11 @@ $(function () {
         var prefix = 'addon_pd[' + nextRow++ + ']';
         var tr = $('<tr>');
         $('<td>', {'class': 'addon-row-number'}).text(group.body.children().length + 1).appendTo(tr);
-        $('<td>').text(row.barcode || 'Saved ingredient').appendTo(tr);
+        $('<td>').text(row.barcode || row.product_barcode_barcode || '').appendTo(tr);
         $('<td>').text(row.product_name || row.product_id).appendTo(tr);
         $('<td>').text(row.uom_name || (row.uom && row.uom.uom_name) || row.uom_id).appendTo(tr);
         $('<td>').text(row.packing_id).appendTo(tr);
-        var qty = $('<input>', {type: 'number', step: 'any', required: true, name: prefix + '[quantity]', 'class': 'form-control erp-form-control-sm text-right'}).val(row.quantity);
+        var qty = $('<input>', {type: 'number', step: '0.001', required: true, name: prefix + '[quantity]', 'class': 'form-control erp-form-control-sm text-right'}).val(Number(row.quantity).toFixed(3));
         qty.on('input', function () { this.setCustomValidity(Number(this.value) === 0 ? 'Enter a non-zero quantity.' : ''); });
         $('<td>').append(qty).appendTo(tr);
         var actions = $('<td>').appendTo(tr);
@@ -91,7 +91,7 @@ $(function () {
             if (!selected) { toastr.error('Select an ingredient from this add-on barcode search.'); search.focus(); return; }
             var qty = Number(quantity.val());
             if (!Number.isFinite(qty) || qty === 0 || !(Number(selected.packing_id) > 0)) { toastr.error('Enter a non-zero quantity and select an ingredient with valid packing.'); return; }
-            addRow(group, $.extend({}, selected, {quantity: qty}));
+            addRow(group, $.extend({}, selected, {barcode: selected.barcode, quantity: qty}));
             selected = null; search.val(''); nameCell.val(''); uomCell.val(''); packingCell.val(''); quantity.val(''); search.focus();
         });
         group.dispose = function () {

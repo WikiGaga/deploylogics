@@ -49,7 +49,7 @@ class IngredientUsageControllerFlowTest extends TestCase
             'food_recipes_detail' => ['id', 'food_recipe_id', 'product_id', 'quantity', 'packing_id', 'uom_id'],
             'food_recipe_addon_dtls' => ['id', 'food_recipe_id', 'addon_id', 'product_id', 'quantity', 'packing_id', 'uom_id'],
             'tbl_purc_product' => ['product_id'],
-            'tbl_purc_product_barcode' => ['product_barcode_id', 'product_id', 'product_barcode_barcode'],
+            'tbl_purc_product_barcode' => ['product_barcode_id', 'product_id', 'product_barcode_barcode', 'uom_id', 'product_barcode_packing'],
             'order_recipe_usages' => ['id', 'order_id', 'order_detail_id', 'restaurant_id', 'food_id', 'option_list_id', 'food_recipe_id', 'source_breakdown', 'product_id', 'order_quantity', 'product_quantity', 'product_quantity_used', 'measure_unit', 'usage_date'],
         ];
         foreach ($tables as $name => $columns) {
@@ -63,6 +63,7 @@ class IngredientUsageControllerFlowTest extends TestCase
         }
         $this->table('tbl_soft_branch')->insert(['branch_id' => 2, 'business_id' => 1, 'company_id' => 1]);
         $this->table('tbl_purc_product')->insert(['product_id' => 100]);
+        $this->table('tbl_purc_product_barcode')->insert(['product_barcode_id' => 1, 'product_id' => 100, 'product_barcode_barcode' => 'BAR100', 'uom_id' => 1, 'product_barcode_packing' => 1]);
         $this->table('food_recipes')->insert(['id' => 8, 'food_id' => 34, 'recipe_type' => 'option', 'recipe_date' => '2026-12-01', 'business_id' => 1, 'company_id' => 1, 'branch_id' => 1]);
         $this->table('food_recipes_detail')->insert(['food_recipe_id' => 8, 'product_id' => 100, 'quantity' => 0.02, 'packing_id' => 1, 'uom_id' => 1]);
         $this->table('food_recipe_addon_dtls')->insert(['food_recipe_id' => 8, 'addon_id' => 11, 'product_id' => 100, 'quantity' => -0.02, 'packing_id' => 1, 'uom_id' => 1]);
