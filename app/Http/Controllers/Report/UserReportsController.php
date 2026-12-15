@@ -1463,6 +1463,14 @@ class UserReportsController extends Controller
             $validateField['product_id'] =  'required';
             $msg['product_id'] =  'Product field is required.';
         }
+        if($request->report_case == 'order_recipe_usage'){
+            $validateField['product_id'] = 'required|integer|min:1';
+            $validateField['date_from'] = 'required|date_format:d-m-Y';
+            $validateField['date_to'] = 'required|date_format:d-m-Y|after_or_equal:date_from';
+            $msg['product_id'] = 'Product field is required.';
+            $msg['date_from'] = 'A valid start date is required.';
+            $msg['date_to'] = 'A valid end date on or after the start date is required.';
+        }
         /*if($request->report_case == 'sale_report'){
             $validateField['customer_id'] =  'required';
             $msg['customer_id'] =  'Customer field is required.';
@@ -1580,7 +1588,7 @@ class UserReportsController extends Controller
                 'top_sale_products','stock_report','inventory_look_up','stock_activity_summary','item_stock_ledger',
                 'chart_account_list','stock_detail_document_wise','supplier_list','customer_rpt','Date_wise_check_in_check_out','Daily_check_in_check_out',"account_dabit_credit",
                 'po_list','product_rate','bank_reconciliation','store_wise_stock','stock_valuation',
-                'product_activity','product_group_activity','supplier_aging','account_notes',
+                'product_activity','order_recipe_usage','product_group_activity','supplier_aging','account_notes',
                 'profit_loss_statement','profit_loss_statement_branch_wise','customer_aging','business_reports_factors',
                 'month_wise_account_summary','vat_report','daily_purchase','supplier_wise_purchase_summary',
                 'item_wise_purchase_summary','category_wise_purchase_analysis','invoice_wise_purchase_summary',
@@ -2514,6 +2522,18 @@ class UserReportsController extends Controller
                     $data['month_wise']  = isset($request->month_wise)?true:false;
                 }
 
+                if($data['report_case'] == 'order_recipe_usage'){
+                    $data['key'] = 'order_recipe_usage';
+                    $data['page_title'] = 'Order Recipe Usage by Product';
+                    $data['product'] = (int) $product_id;
+                    $data['branch_ids'] = array_values(array_unique(array_filter(
+                        array_map('intval', (array) $request->report_branch_ids),
+                        function ($branchId) { return $branchId > 0; }
+                    )));
+                    $data['from_date'] = date('Y-m-d', strtotime($from_date));
+                    $data['to_date'] = date('Y-m-d', strtotime($to_date));
+                }
+
                 if($data['report_case'] == 'stock_activity_summary'){
                     $data['key'] = 'stock_activity_summary';
                     $data['page_title'] = 'Stock Activity Summary';
@@ -3249,7 +3269,7 @@ class UserReportsController extends Controller
                 'top_sale_products','stock_report','inventory_look_up','stock_activity_summary','item_stock_ledger',
                 'chart_account_list','stock_detail_document_wise','supplier_list','customer_rpt', 'Date_wise_check_in_check_out','Daily_check_in_check_out',"account_dabit_credit",'customer_list','branch_wise_customer_list','branch_wise_supplier_list','branch_wise_product_list',
                 'po_list','product_rate','bank_reconciliation','store_wise_stock','stock_valuation',
-                'product_group_activity', 'product_activity','supplier_aging','account_notes',
+                'product_group_activity', 'product_activity','order_recipe_usage','supplier_aging','account_notes',
                 'profit_loss_statement','profit_loss_statement_branch_wise','customer_aging','business_reports_factors',
                 'month_wise_account_summary','vat_report','daily_purchase','supplier_wise_purchase_summary',
                 'item_wise_purchase_summary','category_wise_purchase_analysis','invoice_wise_purchase_summary',

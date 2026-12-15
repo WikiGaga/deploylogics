@@ -7,6 +7,11 @@
             position: absolute;
             top: 28px;
         }
+        .food-recipe-product-menu { max-height: 360px; overflow-y: auto; }
+        .food-recipe-product-result { display: grid; grid-template-columns: 1.3fr 1.2fr 1.2fr .6fr .5fr 1.2fr; gap: 6px; min-width: 640px; }
+        .food-recipe-product-result span { overflow-wrap: anywhere; }
+        .food-recipe-product-header { position: sticky; top: 0; z-index: 1; background: #527de5; color: #fff; font-weight: 600; }
+        .food-recipe-product-header .food-recipe-product-result { padding: 6px; }
     </style>
 @endsection
 
@@ -16,7 +21,7 @@
         $case = isset($data['page_data']['type']) ? $data['page_data']['type'] : '';
         if ($case == 'new') {
             $code = $data['document_code'];
-            $date = date('d-m-Y');
+            $date = '01-01-2026';
         }
         if ($case == 'edit') {
             $id = $data['current']->id;
@@ -175,15 +180,15 @@
                                                 <th scope="col">
                                                     <div class="erp_form__grid_th_title">
                                                         Barcode
-                                                        <button type="button" id="mobOpenInlineHelp"
+                                                        <button type="button" id="foodRecipeBarcodeHelp"
                                                             class="btn btn-primary btn-sm">
                                                             <i class="la la-barcode"></i>
                                                         </button>
                                                     </div>
                                                     <div class="erp_form__grid_th_input" style="position:relative;display:inline-block;width:100%;">
                                                         <input id="pd_barcode" type="text"
-                                                            class="pd_barcode tb_moveIndex open_inline__help  on_click_event form-control erp-form-control-sm"
-                                                            data-url="{{ action('Common\DataTableController@inlineHelpOpen', 'productHelp') }}">
+                                                            class="pd_barcode tb_moveIndex form-control erp-form-control-sm"
+                                                            autocomplete="off">
                                                      @include('layouts.selectview')
                                                         </div>
                                                 </th>
@@ -466,11 +471,12 @@
     </script>
 
     <script>
+        window.foodRecipeIngredientSearchUrl = "{{ url('/food-recipes/ingredient-search') }}";
         var productHelpUrl = "{{ url('/common/inline-help/productHelp') }}";
         var arr_text_Field = [
             {
                 'id': 'pd_barcode',
-                'fieldClass': 'pd_barcode tb_moveIndex open_inline__help',
+                'fieldClass': 'pd_barcode tb_moveIndex',
                 'require': true,
                 'readonly': true
             },
@@ -504,4 +510,5 @@
     <script src="{{ asset('js/pages/js/purchase/barcode-get-detail.js') }}" type="text/javascript"></script>
     <script src="{{ asset('js/pages/js/open-inline-help.js') }}" type="text/javascript"></script>
     <script src="{{ asset('js/pages/js/food-recipe-addons.js') }}"></script>
+    <script src="{{ asset('js/pages/js/food-recipe-main-search.js') }}"></script>
 @endsection

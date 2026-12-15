@@ -328,7 +328,29 @@ class FoodRecipeController extends Controller
             ->where(function ($query) use ($term) {
                 $query->where('b.product_barcode_barcode', 'like', '%' . $term . '%')
                     ->orWhereRaw('LOWER(p.product_name) LIKE ?', ['%' . strtolower($term) . '%'])
-                    ->orWhere('p.product_arabic_name', 'like', '%' . $term . '%');
+                    ->orWhere('p.product_arabic_name', 'like', '%' . $term . '%')
+                    ->orWhereExists(function ($barcodeQuery) use ($term) {
+                        $barcodeQuery->select(DB::raw(1))
+                            ->from('tbl_purc_product_barcode as matched')
+                            ->whereColumn('matched.product_id', 'b.product_id')
+                            ->where('matched.business_id', auth()->user()->business_id)
+                            ->where('matched.product_barcode_barcode', 'like', '%' . $term . '%');
+                    });
+            })
+            // Food Recipe uses a form-local picker: return one barcode row per
+            // product, preferring the smallest packing and then the lowest id.
+            ->whereNotExists(function ($query) {
+                $query->select(DB::raw(1))
+                    ->from('tbl_purc_product_barcode as smaller')
+                    ->whereColumn('smaller.product_id', 'b.product_id')
+                    ->where('smaller.business_id', auth()->user()->business_id)
+                    ->where(function ($query) {
+                        $query->whereColumn('smaller.product_barcode_packing', '<', 'b.product_barcode_packing')
+                            ->orWhere(function ($query) {
+                                $query->whereColumn('smaller.product_barcode_packing', '=', 'b.product_barcode_packing')
+                                    ->whereColumn('smaller.product_barcode_id', '<', 'b.product_barcode_id');
+                            });
+                    });
             })
             ->select('b.product_id', 'b.product_barcode_barcode as barcode', 'p.product_name',
                 'p.product_arabic_name', 'b.product_barcode_variant as variant',
