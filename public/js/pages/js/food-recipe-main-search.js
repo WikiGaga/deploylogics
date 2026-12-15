@@ -64,6 +64,12 @@ $(function () {
     input.autocomplete('widget').addClass('food-recipe-product-menu')
         .menu('option', 'items', '> li:not(.food-recipe-product-header)');
 
+    // Open the form-local picker on the first click, including an empty search.
+    // This mirrors the add-on ingredient picker and does not affect shared barcode helpers.
+    input.on('click.foodRecipeMainSearch', function () {
+        input.autocomplete('search', input.val());
+    });
+
     $('#foodRecipeBarcodeHelp').on('click', function (event) {
         event.preventDefault();
         event.stopImmediatePropagation();

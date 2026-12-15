@@ -346,6 +346,7 @@
             </div>
         </div>
     </div>
+    @include('staging_activity.auto_include')
     </form>
                 <!--end::Form-->
     @endpermission

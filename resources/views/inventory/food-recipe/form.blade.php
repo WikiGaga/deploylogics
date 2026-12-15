@@ -7,11 +7,22 @@
             position: absolute;
             top: 28px;
         }
-        .food-recipe-product-menu { max-height: 360px; overflow-y: auto; }
+        .food-recipe-product-menu.ui-autocomplete {
+            max-height: 360px;
+            overflow-y: auto;
+            background: #fff !important;
+            color: #212529;
+            border: 1px solid #b8c7e8;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, .2);
+            opacity: 1;
+            z-index: 2000 !important;
+        }
         .food-recipe-product-result { display: grid; grid-template-columns: 1.3fr 1.2fr 1.2fr .6fr .5fr 1.2fr; gap: 6px; min-width: 640px; }
         .food-recipe-product-result span { overflow-wrap: anywhere; }
         .food-recipe-product-header { position: sticky; top: 0; z-index: 1; background: #527de5; color: #fff; font-weight: 600; }
         .food-recipe-product-header .food-recipe-product-result { padding: 6px; }
+        .food-recipe-product-menu .ui-menu-item-wrapper { background: #fff; color: #212529; }
+        .food-recipe-product-menu .ui-menu-item-wrapper.ui-state-active { background: #e8efff; color: #212529; border-color: #c7d6fb; }
     </style>
 @endsection
 
