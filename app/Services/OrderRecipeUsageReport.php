@@ -59,10 +59,15 @@ class OrderRecipeUsageReport
             }
         }
 
-        $optionNames = empty($optionIds) ? [] : DB::table('OPTIONS_LIST')
-            ->whereIn('ID', array_values(array_unique($optionIds)))->pluck('NAME', 'ID')->all();
-        $addonNames = empty($addonIds) ? [] : DB::table('ADD_ONS')
-            ->whereIn('ID', array_values(array_unique($addonIds)))->pluck('NAME', 'ID')->all();
+        // Avoid Query Builder::pluck('NAME', 'ID') here. Oracle/PDO may expose
+        // unquoted result-column names with different casing, while pluck
+        // accesses the requested property case-sensitively.
+        $optionNames = empty($optionIds) ? [] : $this->lookupNames(
+            DB::table('OPTIONS_LIST')->whereIn('ID', array_values(array_unique($optionIds)))->get(['ID', 'NAME'])
+        );
+        $addonNames = empty($addonIds) ? [] : $this->lookupNames(
+            DB::table('ADD_ONS')->whereIn('ID', array_values(array_unique($addonIds)))->get(['ID', 'NAME'])
+        );
 
         return $this->buildRows($usages, $decoded, $optionNames, $addonNames);
     }
@@ -128,5 +133,21 @@ class OrderRecipeUsageReport
         if (is_resource($value)) return (string) stream_get_contents($value);
         if (is_object($value) && method_exists($value, 'load')) return (string) $value->load();
         return '';
+    }
+
+    public function lookupNames(iterable $records): array
+    {
+        $names = [];
+        foreach ($records as $record) {
+            $values = is_array($record) ? $record : get_object_vars($record);
+            $normalized = [];
+            foreach ($values as $key => $value) {
+                $normalized[strtoupper((string) $key)] = $value;
+            }
+            if (isset($normalized['ID'])) {
+                $names[(int) $normalized['ID']] = (string) ($normalized['NAME'] ?? '');
+            }
+        }
+        return $names;
     }
 }

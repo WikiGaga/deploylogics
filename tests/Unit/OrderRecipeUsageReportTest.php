@@ -7,6 +7,17 @@ use PHPUnit\Framework\TestCase;
 
 class OrderRecipeUsageReportTest extends TestCase
 {
+    public function test_lookup_name_mapping_is_case_insensitive_for_database_result_columns(): void
+    {
+        $service = new OrderRecipeUsageReport();
+        $names = $service->lookupNames([
+            (object) ['id' => 34, 'name' => 'Medium'],
+            (object) ['ID' => 11, 'NAME' => 'Cheese Crust'],
+        ]);
+
+        $this->assertSame([34 => 'Medium', 11 => 'Cheese Crust'], $names);
+    }
+
     public function test_mixed_recipe_sources_stay_separate_and_duplicate_addon_entries_are_summed(): void
     {
         $usage = (object) [
