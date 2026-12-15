@@ -107,7 +107,8 @@ class RoleController extends Controller
         $data['vendor_modules'] = [
             'food', 'order', 'kitchen_orders', 'restaurant_setup', 'addon', 'wallet', 'employee',
             'my_shop', 'chat', 'campaign', 'reviews', 'pos', 'subscription', 'coupon', 'report',
-            'custom_role', 'options_list', 'shift_session', 'printer_settings'
+            'custom_role', 'options_list', 'shift_session', 'printer_settings',
+            'call_center', 'call_center_settings', 'driver'
         ];
         $data['vendor_module_labels'] = [
             'food' => 'Food',
@@ -129,6 +130,9 @@ class RoleController extends Controller
             'options_list' => 'Options List',
             'shift_session' => 'Shift Session',
             'printer_settings' => 'Printer Settings',
+            'call_center' => 'Call Center',
+            'call_center_settings' => 'Call Center Settings',
+            'driver' => 'Driver',
         ];
 
         $data['vendor_modules_selected'] = [];
@@ -186,7 +190,8 @@ class RoleController extends Controller
                 $allowedModules = [
                     'food', 'order', 'kitchen_orders', 'restaurant_setup', 'addon', 'wallet', 'employee',
                     'my_shop', 'chat', 'campaign', 'reviews', 'pos', 'subscription', 'coupon', 'report',
-                    'custom_role', 'options_list', 'shift_session', 'printer_settings'
+                    'custom_role', 'options_list', 'shift_session', 'printer_settings',
+                    'call_center', 'call_center_settings', 'driver'
                 ];
                 $vendorModules = array_intersect($vendorModules, $allowedModules);
 
