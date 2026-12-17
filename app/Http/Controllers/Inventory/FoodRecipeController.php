@@ -345,19 +345,19 @@ class FoodRecipeController extends Controller
                     ->whereColumn('preferred.product_id', 'b.product_id')
                     ->where('preferred.business_id', auth()->user()->business_id)
                     ->whereRaw(
-                        '(CASE WHEN preferred.product_barcode_packing = 1 THEN 0 ELSE 1 END)'
+                        '((CASE WHEN preferred.product_barcode_packing = 1 THEN 0 ELSE 1 END)'
                         .' < (CASE WHEN b.product_barcode_packing = 1 THEN 0 ELSE 1 END)'
                         .' OR ((CASE WHEN preferred.product_barcode_packing = 1 THEN 0 ELSE 1 END)'
                         .' = (CASE WHEN b.product_barcode_packing = 1 THEN 0 ELSE 1 END) AND ('
                         .'preferred.product_barcode_packing < b.product_barcode_packing'
                         .' OR (preferred.product_barcode_packing = b.product_barcode_packing'
-                        .' AND preferred.product_barcode_id < b.product_barcode_id)))'
+                        .' AND preferred.product_barcode_id < b.product_barcode_id))))'
                     );
             })
             ->select('b.product_id', 'b.product_barcode_barcode as barcode', 'p.product_name',
                 'p.product_arabic_name', 'b.product_barcode_variant as variant',
                 'b.uom_id', 'u.uom_name', 'b.product_barcode_packing as packing_id')
-            ->orderBy('p.product_name')->limit(30)->get();
+            ->orderBy('p.product_name')->get();
         return response()->json($rows);
     }
 
