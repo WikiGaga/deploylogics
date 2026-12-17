@@ -7,8 +7,9 @@
             position: absolute;
             top: 28px;
         }
-        .food-recipe-product-menu.ui-autocomplete {
-            max-height: 360px;
+        .food-recipe-product-menu.ui-autocomplete,
+        .recipe-addon-search-menu.ui-autocomplete {
+            max-height: 420px;
             overflow-y: auto;
             background: #fff !important;
             color: #212529;

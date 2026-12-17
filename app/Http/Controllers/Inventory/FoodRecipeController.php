@@ -337,20 +337,22 @@ class FoodRecipeController extends Controller
                             ->where('matched.product_barcode_barcode', 'like', '%' . $term . '%');
                     });
             })
-            // Food Recipe uses a form-local picker: return one barcode row per
-            // product, preferring the smallest packing and then the lowest id.
+            // Food Recipe uses a form-local picker: prefer packing 1 when it
+            // exists, otherwise the smallest packing, then the lowest barcode id.
             ->whereNotExists(function ($query) {
                 $query->select(DB::raw(1))
-                    ->from('tbl_purc_product_barcode as smaller')
-                    ->whereColumn('smaller.product_id', 'b.product_id')
-                    ->where('smaller.business_id', auth()->user()->business_id)
-                    ->where(function ($query) {
-                        $query->whereColumn('smaller.product_barcode_packing', '<', 'b.product_barcode_packing')
-                            ->orWhere(function ($query) {
-                                $query->whereColumn('smaller.product_barcode_packing', '=', 'b.product_barcode_packing')
-                                    ->whereColumn('smaller.product_barcode_id', '<', 'b.product_barcode_id');
-                            });
-                    });
+                    ->from('tbl_purc_product_barcode as preferred')
+                    ->whereColumn('preferred.product_id', 'b.product_id')
+                    ->where('preferred.business_id', auth()->user()->business_id)
+                    ->whereRaw(
+                        '(CASE WHEN preferred.product_barcode_packing = 1 THEN 0 ELSE 1 END)'
+                        .' < (CASE WHEN b.product_barcode_packing = 1 THEN 0 ELSE 1 END)'
+                        .' OR ((CASE WHEN preferred.product_barcode_packing = 1 THEN 0 ELSE 1 END)'
+                        .' = (CASE WHEN b.product_barcode_packing = 1 THEN 0 ELSE 1 END) AND ('
+                        .'preferred.product_barcode_packing < b.product_barcode_packing'
+                        .' OR (preferred.product_barcode_packing = b.product_barcode_packing'
+                        .' AND preferred.product_barcode_id < b.product_barcode_id)))'
+                    );
             })
             ->select('b.product_id', 'b.product_barcode_barcode as barcode', 'p.product_name',
                 'p.product_arabic_name', 'b.product_barcode_variant as variant',
