@@ -47,6 +47,9 @@
             background-size:320px;
             z-index:5;
         }
+        .branch-accounts-scroll { overflow-x: auto; }
+        .branchInveAccounts { min-width: 4200px; }
+        .branchInveAccounts .select2-container { width: 100% !important; }
         .branchInveAccounts th{
             font-size: 13px  !important;
             padding: 10px !important;
@@ -962,33 +965,50 @@
                                     </div>{{-- end row--}}
                                     <div class="form-group row">
                                         <div class="col-lg-12">
+                                            <div class="branch-accounts-scroll">
                                             <table style="table-layout:fixed;" class="table table-striped- table-bordered table-hover table-checkable dataTable no-footer dtr-inline collapsed branchInveAccounts">
                                                 <thead>
                                                     <tr>
-                                                        <th width="10%">Branch</th>
-                                                        <th width="11%" class="text-center">Stock Transfer Income A/C</th>
-                                                        <th width="11%" class="text-center">Stock Transfer Stock A/C</th>
-                                                        <th width="11%" class="text-center">Stock Transfer Branch A/C</th>
-                                                        <th width="10%" class="text-center">Stock Transfer Cash A/C</th>
-                                                        <th width="10%" class="text-center">Stock Transfer Vat A/C</th>
-                                                        <th width="10%" class="text-center">Stock Transfer Disc A/C</th>
+                                                        <th>Branch</th>
+                                                        <th class="text-center">Stock Transfer Income A/C</th>
+                                                        <th class="text-center">Stock Transfer Stock A/C</th>
+                                                        <th class="text-center">Stock Transfer Branch A/C</th>
+                                                        <th class="text-center">Stock Transfer Cash A/C</th>
+                                                        <th class="text-center">Stock Transfer Vat A/C</th>
+                                                        <th class="text-center">Stock Transfer Disc A/C</th>
 
-                                                        <th width="10%" class="text-center">Store Receive Stock A/C</th>
-                                                        <th width="10%" class="text-center">Stock Receive Cash A/C</th>
-                                                        <th width="10%" class="text-center">Stock Receive Branch A/C</th>
-                                                        <th width="10%" class="text-center">Stock Receive Vat A/C</th>
-                                                        <th width="10%" class="text-center">Stock Receive Disc A/C</th>
+                                                        <th class="text-center">Store Receive Stock A/C</th>
+                                                        <th class="text-center">Stock Receive Cash A/C</th>
+                                                        <th class="text-center">Stock Receive Branch A/C</th>
+                                                        <th class="text-center">Stock Receive Vat A/C</th>
+                                                        <th class="text-center">Stock Receive Disc A/C</th>
+                                                        @foreach($data['inventory_account_fields'] as $field => $label)
+                                                            <th class="text-center">{{$label}}</th>
+                                                        @endforeach
                                                     </tr>
                                                 </thead>
                                                 <tbody>
                                                     @for($i=0;count($data['branches'])>$i; $i++)
                                                         @php
+                                                                $inventoryBranchAccounts = null;
+                                                                $stock_transfer_income = "";
+                                                                $stock_transfer_stock = "";
+                                                                $stock_transfer_branch = "";
+                                                                $stock_transfer_cash = "";
+                                                                $stock_transfer_vat = "";
+                                                                $stock_transfer_discount = "";
+                                                                $store_receive_stock = "";
+                                                                $stock_receive_cash = "";
+                                                                $stock_receive_branch = "";
+                                                                $stock_receive_vat = "";
+                                                                $stock_receive_discount = "";
                                                                 $stock_transfer = "";
                                                                 $stock_receive = "";
                                                                 $branch_id = $data['branches'][$i]['branch_id'];
                                                                 if(isset($data['branch_wise_acc'])){
                                                                     foreach($data['branch_wise_acc'] as $branch_wise_acc){
                                                                         if($branch_wise_acc->acc_branch_id == $branch_id){
+                                                                            $inventoryBranchAccounts = $branch_wise_acc;
                                                                             $stock_transfer_income = $branch_wise_acc->stock_transfer_income;
                                                                             $stock_transfer_stock = $branch_wise_acc->stock_transfer_stock;
                                                                             $stock_transfer_branch = $branch_wise_acc->stock_transfer_branch;
@@ -1130,10 +1150,23 @@
                                                                     </select>
                                                                 </div>
                                                             </td>
+                                                        @foreach($data['inventory_account_fields'] as $field => $label)
+                                                            <td>
+                                                                <div class="erp-select2">
+                                                                    <select aria-label="{{$label}} - {{$data['branches'][$i]['branch_name']}}" class="form-control erp-form-control-sm kt-acc-select2 moveIndex" name="acc[{{$i}}][{{$field}}]">
+                                                                        <option value="">Select</option>
+                                                                        @foreach($data['inventory_accounts'] as $chart)
+                                                                            <option value="{{$chart->chart_account_id}}" {{($inventoryBranchAccounts && $inventoryBranchAccounts->{$field} == $chart->chart_account_id) ? 'selected' : ''}}>{{$chart->chart_code}} - {{$chart->chart_name}}</option>
+                                                                        @endforeach
+                                                                    </select>
+                                                                </div>
+                                                            </td>
+                                                        @endforeach
                                                         </tr>
                                                     @endfor
                                                 </tbody>
                                             </table>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
@@ -1266,4 +1299,3 @@
         });
     </script>
 @endsection
-

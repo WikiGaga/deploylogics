@@ -63,7 +63,11 @@ $(function () {
                 selected = ui.item.ingredient; nameCell.val(selected.product_name); uomCell.val(selected.uom_name); packingCell.val(selected.packing_id);
             }
         });
-        search.on('click', function () { $(this).autocomplete('search', this.value); });
+        search.on('click', function () {
+            var mainSearch = $('#pd_barcode');
+            if (mainSearch.autocomplete('instance')) mainSearch.autocomplete('close');
+            $(this).autocomplete('search', this.value);
+        });
         search.autocomplete('widget').addClass('recipe-addon-search-menu');
         search.autocomplete('instance')._renderItem = function (ul, item) {
             var product = item.ingredient;

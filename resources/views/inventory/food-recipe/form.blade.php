@@ -18,6 +18,12 @@
             opacity: 1;
             z-index: 2000 !important;
         }
+        .food-recipe-product-menu.ui-autocomplete {
+            min-height: min(240px, 40vh);
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
         .food-recipe-product-result { display: grid; grid-template-columns: 1.3fr 1.2fr 1.2fr .6fr .5fr 1.2fr; gap: 6px; min-width: 640px; }
         .food-recipe-product-result span { overflow-wrap: anywhere; }
         .food-recipe-product-header { position: sticky; top: 0; z-index: 1; background: #527de5; color: #fff; font-weight: 600; }
@@ -33,7 +39,7 @@
         $case = isset($data['page_data']['type']) ? $data['page_data']['type'] : '';
         if ($case == 'new') {
             $code = $data['document_code'];
-            $date = '01-01-2026';
+            $date = now()->startOfYear()->format('d-m-Y');
         }
         if ($case == 'edit') {
             $id = $data['current']->id;
@@ -521,6 +527,6 @@
     <script src="{{ asset('js/pages/js/add-row-repeated_new.js') }}" type="text/javascript"></script>
     <script src="{{ asset('js/pages/js/purchase/barcode-get-detail.js') }}" type="text/javascript"></script>
     <script src="{{ asset('js/pages/js/open-inline-help.js') }}" type="text/javascript"></script>
-    <script src="{{ asset('js/pages/js/food-recipe-addons.js') }}"></script>
-    <script src="{{ asset('js/pages/js/food-recipe-main-search.js') }}"></script>
+    <script src="{{ asset('js/pages/js/food-recipe-addons.js') }}?v={{ filemtime(public_path('js/pages/js/food-recipe-addons.js')) }}"></script>
+    <script src="{{ asset('js/pages/js/food-recipe-main-search.js') }}?v={{ filemtime(public_path('js/pages/js/food-recipe-main-search.js')) }}"></script>
 @endsection

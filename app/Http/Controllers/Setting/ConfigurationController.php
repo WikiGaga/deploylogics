@@ -51,7 +51,7 @@ class ConfigurationController extends Controller
             $data['permission'] = self::$menu_dtl_id.'-edit';
             $data['current'] = TblDefiConfiguration::where('branch_id',auth()->user()->branch_id)->first();
             $data['short_keys'] = TblDefiShortcutKeys::where('branch_id',auth()->user()->branch_id)->first();
-            $data['branch_wise_acc'] = TblDefiConfigBranches::where('branch_id',auth()->user()->branch_id)->get();
+            $data['branch_wise_acc'] = TblDefiConfigBranches::where(Utilities::currentBCB())->get();
         }else{
             $data['permission'] = self::$menu_dtl_id.'-create';
             $data['page_data'] = array_merge($data['page_data'], Utilities::newForm());
@@ -59,6 +59,9 @@ class ConfigurationController extends Controller
         $data['Chart_L2']= TblAccCoa::select('chart_code','chart_name','chart_Account_id')->where('chart_level', '=',2)->get();
         $data['Chart_L3']= TblAccCoa::select('chart_code','chart_name','chart_Account_id')->where('chart_level', '=',3)->get();
         $data['Chart_L4']= TblAccCoa::select('chart_code','chart_name','chart_Account_id')->where('chart_level', '=',4)->get();
+        $data['inventory_account_fields'] = TblDefiConfigBranches::INVENTORY_ACCOUNT_FIELDS;
+        $data['inventory_accounts'] = TblAccCoa::select('chart_code', 'chart_name', 'chart_account_id')
+            ->where('chart_level', 4)->where(Utilities::currentBC())->get();
         $data['branches'] = TblSoftBranch::where('branch_active_status',1)->where(Utilities::currentBC())->get();
       //  dd($data['branch_wise_acc']->toArray());
         return view('setting.configuration.form',compact('data'));
@@ -74,7 +77,8 @@ class ConfigurationController extends Controller
     {
        // dd($request->toArray());
         $data = [];
-        $validator = Validator::make($request->all(), [
+        // Older forms may omit new fields; preserve their saved values on replacement.
+        $rules = [
             'customer_group' => 'nullable|numeric',
             'sale_income' => 'nullable|numeric',
             'sale_discount' => 'nullable|numeric',
@@ -88,7 +92,28 @@ class ConfigurationController extends Controller
             'bank_group' => 'nullable|numeric',
             'cash_group' => 'nullable|numeric',
             'sale_cash_ac' => 'nullable|numeric',
-        ]);
+            'acc' => 'sometimes|array',
+            'acc.*' => 'array',
+            'acc.*.branch_id' => [
+                'required', 'integer', 'distinct',
+                Rule::exists('tbl_soft_branch', 'branch_id')->where(function ($query) {
+                    $query->where('business_id', auth()->user()->business_id)
+                        ->where('company_id', auth()->user()->company_id)
+                        ->where('branch_active_status', 1);
+                }),
+            ],
+        ];
+        foreach (TblDefiConfigBranches::INVENTORY_ACCOUNT_FIELDS as $field => $label) {
+            $rules['acc.*.'.$field] = [
+                'nullable', 'integer',
+                Rule::exists('tbl_acco_chart_account', 'chart_account_id')->where(function ($query) {
+                    $query->where('chart_level', 4)
+                        ->where('business_id', auth()->user()->business_id)
+                        ->where('company_id', auth()->user()->company_id);
+                }),
+            ];
+        }
+        $validator = Validator::make($request->all(), $rules);
         if ($validator->fails()) {
             $data['validator_errors'] = $validator->errors();
             return $this->jsonErrorResponse($data, trans('message.required_fields'), 422);
@@ -205,6 +230,8 @@ class ConfigurationController extends Controller
             $short_keys->shortcut_keys_user_id = auth()->user()->id;
             $short_keys->save();
             if(!empty($request->acc)){
+                $previousAccounts = TblDefiConfigBranches::where(Utilities::currentBCB())
+                    ->get()->keyBy('acc_branch_id');
                 TblDefiConfigBranches::where(Utilities::currentBCB())->delete();
                 foreach ($request->acc as $acc){
                     $configBranch = new TblDefiConfigBranches();
@@ -225,6 +252,12 @@ class ConfigurationController extends Controller
                     $configBranch->stock_receive_branch = !empty($acc['stock_receive_branch'])?$acc['stock_receive_branch']:"";
                     $configBranch->stock_receive_vat = !empty($acc['stock_receive_vat'])?$acc['stock_receive_vat']:"";
                     $configBranch->stock_receive_discount = !empty($acc['stock_receive_discount'])?$acc['stock_receive_discount']:"";
+                    foreach (TblDefiConfigBranches::INVENTORY_ACCOUNT_FIELDS as $field => $label) {
+                        $previous = $previousAccounts->get($acc['branch_id']);
+                        $configBranch->{$field} = array_key_exists($field, $acc)
+                            ? ($acc[$field] === '' ? null : $acc[$field])
+                            : ($previous ? $previous->{$field} : null);
+                    }
                     $configBranch->save();
                 }
             }
