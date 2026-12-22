@@ -7,6 +7,25 @@ $(function () {
         choices.forEach(function (a) { select.append($('<option>').val(a.id).text(a.name)); });
         $('#recipe-addon-message').text(choices.length ? '' : 'No linked add-ons for this food option.');
     }
+    function validateCopiedAddons(loading) {
+        if (!window.recipeDuplicating) return;
+        var unmatched = false;
+        groups.forEach(function (group) {
+            var linked = !loading && choices.some(function (choice) { return String(choice.id) === group.id; });
+            var message = loading ? 'Wait for linked add-ons to load.' : (linked ? '' : 'This copied add-on is not linked to the selected food. Remove it before saving.');
+            group.body.find('input[type="number"]').each(function () {
+                this.setCustomValidity(message || (Number(this.value) === 0 ? 'Enter a non-zero quantity.' : ''));
+                $(this).off('input.duplicateValidation').on('input.duplicateValidation', function () {
+                    this.setCustomValidity(message || (Number(this.value) === 0 ? 'Enter a non-zero quantity.' : ''));
+                });
+            });
+            group.panel.toggleClass('border-danger', !linked);
+            group.panel.children('.recipe-copy-warning').remove();
+            if (message) $('<p>', {'class': 'recipe-copy-warning text-danger px-2', role: 'status'}).text(message).insertAfter(group.panel.children('summary'));
+            if (!linked) { unmatched = true; group.panel.prop('open', true); }
+        });
+        if (unmatched) $('#recipe-addon-message').text(loading ? 'Checking copied add-ons for the selected food...' : 'Copied add-ons marked in red are not linked to this food. Remove them or select a food that supports them.');
+    }
     function addRow(group, row) {
         var prefix = 'addon_pd[' + nextRow++ + ']';
         var tr = $('<tr>');
@@ -116,6 +135,7 @@ $(function () {
         var choice = choices.find(function (a) { return String(a.id) === String(row.addon_id); });
         addRow(createGroup(row.addon_id, choice ? choice.name : 'Saved add-on #' + row.addon_id), row);
     });
+    validateCopiedAddons(false);
     $('#recipe-addon-choice').on('change', function () {
         var group = groups.get(String($(this).val()));
         if (group) group.panel.prop('open', true).prependTo(host);
@@ -130,13 +150,19 @@ $(function () {
     setInterval(function () {
         var food = String($('#food_id').val() || '').trim();
         if (food === selectedFood) return;
-        selectedFood = food; groups.forEach(function (group) { group.dispose(); }); groups.clear(); host.empty(); choices = []; refreshChoices();
+        selectedFood = food;
+        if (!window.recipeDuplicating) {
+            groups.forEach(function (group) { group.dispose(); }); groups.clear(); host.empty();
+        }
+        choices = []; refreshChoices();
+        validateCopiedAddons(!!food);
         var serial = ++requestNumber;
         if (!food) return;
         $.ajax({url: '/food-recipes/get-food-detail', type: 'POST', data: {food_id: food, _token: $('input[name="_token"]').val()}})
             .done(function (response) {
                 if (serial !== requestNumber || String($('#food_id').val() || '').trim() !== food) return;
                 choices = response.data.addons || []; $('#food_name').val(response.data.option.name || ''); refreshChoices();
+                validateCopiedAddons(false);
             }).fail(function () { if (serial === requestNumber) $('#recipe-addon-message').text('Could not load linked add-ons. Reselect the food to retry.'); });
     }, 400);
 });

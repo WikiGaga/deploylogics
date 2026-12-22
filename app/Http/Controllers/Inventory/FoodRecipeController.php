@@ -25,8 +25,15 @@ class FoodRecipeController extends Controller
     public static $menu_dtl_id = '341';
     public static $redirect_url = 'food-recipes';
 
-    public function create($id = null)
+    public function create(Request $request, $id = null)
     {
+        $duplicateFrom = $request->query('duplicate_from');
+        $duplicating = !isset($id) && $duplicateFrom !== null;
+        if ($duplicating) {
+            abort_unless(is_scalar($duplicateFrom) && ctype_digit((string) $duplicateFrom), 404);
+            abort_unless(auth()->user()->isAbleTo(self::$menu_dtl_id . '-create'), 403);
+            $id = $duplicateFrom;
+        }
         $data['page_data'] = [];
         $data['form_type'] = 'food_recipes';
         $data['page_data']['title'] = self::$page_title;
@@ -99,6 +106,14 @@ class FoodRecipeController extends Controller
             $data['document_code'] = $maxId + 1;
         }
 
+        if ($duplicating) {
+            abort_if($data['current']->recipe_type === 'addon', 422, 'Legacy add-on recipes cannot be duplicated.');
+            $data['duplicate_from'] = $data['current']->id;
+            $data['permission'] = self::$menu_dtl_id . '-create';
+            $data['page_data'] = array_merge($data['page_data'], Utilities::newForm());
+            unset($data['id'], $data['page_data']['print']);
+            $data['document_code'] = (FoodRecipe::max('id') ?? 0) + 1;
+        }
         $data['linked_addons'] = isset($data['current']) && $data['current']->recipe_type !== 'addon'
             ? $this->linkedAddons($data['current']->food_id) : collect();
         return view('inventory.food-recipe.form', compact('data'));
@@ -141,6 +156,7 @@ class FoodRecipeController extends Controller
             'formulation_date' => 'required|date_format:d-m-Y',
             'recipe_type' => 'required|in:option',
             'food_id' => 'required|numeric',
+            'duplicate_from' => 'nullable|integer|min:1',
             'pd' => 'required|array|min:1',
             'pd.*.product_id' => 'required|numeric|exists:tbl_purc_product,product_id',
             'pd.*.pd_barcode' => 'required|max:100',
@@ -159,6 +175,17 @@ class FoodRecipeController extends Controller
         if ($validator->fails()) {
             $data['validator_errors'] = $validator->errors();
             return $this->jsonErrorResponse($data, $validator->errors()->first(), 422);
+        }
+
+        if ($request->filled('duplicate_from')) {
+            abort_unless(auth()->user()->isAbleTo(self::$menu_dtl_id . '-create'), 403);
+            if (isset($id)) {
+                return $this->jsonErrorResponse([], 'A duplicate must be saved as a new recipe.', 422);
+            }
+            $source = FoodRecipe::where(Utilities::currentBC())->findOrFail($request->duplicate_from);
+            if ($source->recipe_type === 'addon' || (string) $source->food_id === (string) $request->food_id) {
+                return $this->jsonErrorResponse([], 'Select a different food for the duplicated recipe.', 422);
+            }
         }
 
         $targetExists = $request->recipe_type === 'addon'

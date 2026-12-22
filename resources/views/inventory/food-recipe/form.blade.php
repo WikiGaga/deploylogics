@@ -41,10 +41,12 @@
             $code = $data['document_code'];
             $date = now()->startOfYear()->format('d-m-Y');
         }
-        if ($case == 'edit') {
-            $id = $data['current']->id;
-            $code = $data['current']->id;
-            $date = date('d-m-Y', strtotime(trim(str_replace('/', '-', $data['current']->recipe_date))));
+        if ($case == 'edit' || isset($data['duplicate_from'])) {
+            if ($case == 'edit') {
+                $id = $data['current']->id;
+                $code = $data['current']->id;
+                $date = date('d-m-Y', strtotime(trim(str_replace('/', '-', $data['current']->recipe_date))));
+            }
             $option_id = $data['current']->food_id;
             $recipe_type = $data['current']->recipe_type === 'addon' ? 'addon' : 'option';
             $option_name = $recipe_type === 'addon'
@@ -60,6 +62,10 @@
             action="{{ action('Inventory\FoodRecipeController@store', isset($id) ? $id : '') }}">
             <input type="hidden" value='{{ $data['form_type'] }}' id="form_type">
             @csrf
+            @if(isset($data['duplicate_from']))
+                <input type="hidden" name="duplicate_from" value="{{$data['duplicate_from']}}">
+                <div class="alert alert-info">Copy of recipe #{{$data['duplicate_from']}}. Select a different food before saving. The original recipe will remain unchanged.</div>
+            @endif
             <div class="kt-container  kt-container--fluid  kt-grid__item kt-grid__item--fluid">
                 <div class="kt-portlet kt-portlet--mobile">
                     <div class="kt-portlet__head kt-portlet__head--lg erp-header-sticky">
@@ -426,7 +432,9 @@
                     },
                     success: function(response) {
                         if (response.status == 'success') {
-                            $('tbody.erp_form__grid_body').html('');
+                            if (!$('input[name="duplicate_from"]').length) {
+                                $('tbody.erp_form__grid_body').html('');
+                            }
                             toastr.success(response.message);
                         } else {
                             toastr.error(response.message);

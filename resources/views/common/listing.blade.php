@@ -48,7 +48,11 @@
 @permission($view)
     <script>
         var casetype = "{{$data['case']}}";
+        var btnDuplicateRecipeView = false;
     </script>
+    @permission($create)
+        <script>var btnDuplicateRecipeView = true;</script>
+    @endpermission
     @permission($edit)
     <script>
         var btnEditView = true;

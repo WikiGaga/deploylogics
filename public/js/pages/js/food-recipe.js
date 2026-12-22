@@ -28,6 +28,7 @@ var KTFormWidgets = function() {
 
             },
             submitHandler: function (form) {
+                if (window.recipeDuplicating && !form.reportValidity()) return;
                 $("form").find(":submit").prop('disabled', true);
                 //form[0].submit(); // submit the form
                 var formData = new FormData(form);

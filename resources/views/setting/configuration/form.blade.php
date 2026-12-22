@@ -115,17 +115,14 @@
             $excess_cash_ac = $data['current']->excess_cash_ac;
             $bank_distribution_cr_ac = $data['current']->bank_distribution_cr_ac;
 
-            $qty_decimal = $data['short_keys']->shortcut_keys_form_qty_decimal;
-            $rate_decimal = $data['short_keys']->shortcut_keys_form_rate_decimal;
-            $amount_decimal = $data['short_keys']->shortcut_keys_form_amount_decimal;
+            // A branch may have configuration before its shortcut settings exist.
+            $qty_decimal = $data['short_keys']->shortcut_keys_form_qty_decimal ?? '';
+            $rate_decimal = $data['short_keys']->shortcut_keys_form_rate_decimal ?? '';
+            $amount_decimal = $data['short_keys']->shortcut_keys_form_amount_decimal ?? '';
 
-            $qty_decimal = $data['short_keys']->shortcut_keys_form_qty_decimal;
-            $rate_decimal = $data['short_keys']->shortcut_keys_form_rate_decimal;
-            $amount_decimal = $data['short_keys']->shortcut_keys_form_amount_decimal;
-
-            $form_save = $data['short_keys']->shortcut_keys_form_save;
-            $form_create = $data['short_keys']->shortcut_keys_form_create;
-            $form_back= $data['short_keys']->shortcut_keys_form_back;
+            $form_save = $data['short_keys']->shortcut_keys_form_save ?? '';
+            $form_create = $data['short_keys']->shortcut_keys_form_create ?? '';
+            $form_back = $data['short_keys']->shortcut_keys_form_back ?? '';
         }
 
 

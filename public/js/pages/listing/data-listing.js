@@ -317,7 +317,11 @@ var KTDatatableRemoteAjaxDemo = function () {
                         '</div>';
                 }
 
-                return btnEdit + btnDel + btnDropdownLink;
+                var btnDuplicate = '';
+                if (casetype === 'food-recipes' && typeof btnDuplicateRecipeView !== 'undefined' && btnDuplicateRecipeView && row.recipe_type !== 'addon') {
+                    btnDuplicate = '<a href="' + pathAction + '/form?duplicate_from=' + encodeURIComponent(key_id) + '" class="btn btn-sm btn-icon btn-icon-sm btn-info mlr" title="Duplicate recipe" aria-label="Duplicate recipe"><i class="la la-copy"></i></a>';
+                }
+                return btnEdit + btnDuplicate + btnDel + btnDropdownLink;
             }
         };
         dataColumns.push(lastColumn);

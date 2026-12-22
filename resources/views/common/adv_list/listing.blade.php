@@ -106,6 +106,7 @@
     </script>
     <script>
         var btnEditView = false;
+        var btnDuplicateRecipeView = false;
         var btnDelView = false;
         var btnPrintView = false;
         var btnCompleteAuditView = false;
@@ -124,6 +125,9 @@
         <script>
             var btnEditView = true;
         </script>
+    @endpermission
+    @permission('341-create')
+        <script>var btnDuplicateRecipeView = true;</script>
     @endpermission
     @permission($del)
         <script>

@@ -116,7 +116,11 @@ var KTDatatableRemoteAjaxDemo = function() {
                     <i class="la la-eye"></i>\
                     </a>';
                  }
-                return btnChangePass+' '+btnEdit+' '+btnDel+' '+btnPrint;
+                var btnDuplicate = '';
+                if (casetype === 'food-recipes' && typeof btnDuplicateRecipeView !== 'undefined' && btnDuplicateRecipeView && row.recipe_type !== 'addon') {
+                    btnDuplicate = '<a href="/food-recipes/form?duplicate_from=' + encodeURIComponent(key_id) + '" class="btn btn-sm btn-soft btn-icon btn-icon-sm btn-info" title="Duplicate recipe" aria-label="Duplicate recipe"><i class="la la-copy"></i></a>';
+                }
+                return btnChangePass+' '+btnEdit+' '+btnDuplicate+' '+btnDel+' '+btnPrint;
                 /*return '\
                 <a href="/'+path_url.path_form+'/'+key_id+'" class="btn btn-sm btn-primary btn-icon btn-icon-sm" title="Edit">\
                     <i class="la la-edit"></i>\

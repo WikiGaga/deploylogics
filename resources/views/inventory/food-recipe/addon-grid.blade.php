@@ -31,4 +31,5 @@
 window.recipeAddonInitial = @json(isset($data['current']) ? $data['current']->addonDtls : []);
 window.recipeAddonChoices = @json($data['linked_addons']);
 window.recipeAddonLegacy = @json(($recipe_type ?? 'option') === 'addon');
+window.recipeDuplicating = @json(isset($data['duplicate_from']));
 </script>
