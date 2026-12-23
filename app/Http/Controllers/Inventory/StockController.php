@@ -26,6 +26,7 @@ use App\Models\ViewInveStock;
 use App\Models\TblAccCoa;
 use App\Traits\HasStaging;
 use App\Services\StagingService;
+use App\Services\InventoryVoucherService;
 
 
 use Illuminate\Http\Request;
@@ -370,7 +371,7 @@ class StockController extends Controller
         // Grid amounts are displayed with thousands separators. Normalize the
         // relevant numeric fields before Laravel's numeric validation,
         // using the same conversion already used when the detail is saved.
-        if (in_array($formType, ['di', 'sa'], true) && !$isWorkflowStagingAction && is_array($request->input('pd'))) {
+        if (in_array($formType, ['os', 'di', 'sa'], true) && !$isWorkflowStagingAction && is_array($request->input('pd'))) {
             $normalizedItems = $request->input('pd');
             $numericFields = $formType === 'sa'
                 ? ['pd_packing', 'rate', 'amount', 'physical_quantity', 'stock_quantity', 'quantity']
@@ -454,6 +455,16 @@ class StockController extends Controller
             $valid['pd.*.rate'] = 'required|numeric|min:0';
             $valid['pd.*.amount'] = 'required|numeric';
         }
+        if ($formType === 'os' && !$isWorkflowStagingAction) {
+            $valid['pd'] = 'required|array|min:1';
+            foreach (['product_id', 'product_barcode_id', 'uom_id'] as $field) {
+                $valid['pd.*.'.$field] = 'required|numeric';
+            }
+            $valid['pd.*.pd_barcode'] = 'required|max:100';
+            $valid['pd.*.pd_packing'] = 'required|numeric|gt:0';
+            $valid['pd.*.quantity'] = 'required|numeric';
+            $valid['pd.*.rate'] = 'required|numeric|min:0';
+        }
         //dd($valid);
         $validator = Validator::make($request->all(), $valid);
         if ($validator->fails()) {
@@ -502,12 +513,12 @@ class StockController extends Controller
             }
         }
 
-        if (in_array($formType, ['di', 'sa'], true) && !$isWorkflowStagingAction) {
+        if (in_array($formType, ['os', 'di', 'sa'], true) && !$isWorkflowStagingAction) {
 
             $seenBarcodes = [];
             foreach ($request->pd as $pd) {
                 $barcodeId = (string) $pd['product_barcode_id'];
-                if (isset($seenBarcodes[$barcodeId])) {
+                if ($formType !== 'os' && isset($seenBarcodes[$barcodeId])) {
                     return $this->jsonErrorResponse($data, 'The same product barcode cannot be entered more than once.', 422);
                 }
                 $seenBarcodes[$barcodeId] = true;
@@ -568,6 +579,10 @@ class StockController extends Controller
                     ->first();
                 if (empty($stock)) {
                     throw new ModelNotFoundException('Stock document not found.');
+                }
+                if (isset(InventoryVoucherService::STOCK_TYPES[$formType]) && (string) $stock->branch_id !== (string) $new_branch_id) {
+                    throw ValidationException::withMessages(['new_branch_id' =>
+                        'The branch of an existing stock document cannot be changed.']);
                 }
                 if ($formType === 'sd' && $this->distributionHasActiveReceiving($stock)) {
                     throw ValidationException::withMessages([
@@ -667,7 +682,7 @@ class StockController extends Controller
                 return $this->jsonSuccessResponse($data, trans('message.update'), 200);
             }
 
-            if(isset($id)){
+            if(isset($id) && !isset(InventoryVoucherService::STOCK_TYPES[$formType])){
                 TblAccoVoucher::where('voucher_document_id',$id)->where(Utilities::currentBC())->where('branch_id',$new_branch_id)->delete();
             }
 
@@ -863,7 +878,9 @@ class StockController extends Controller
                         $dtl->stock_dtl_branch_from_id = $new_branch_id;
                         $dtl->stock_dtl_store_from_id = isset($request->store)?$request->store:"";
                     }
-                    $dtl->stock_dtl_amount =  isset($pd['amount'])?$this->addNo($pd['amount']):"";
+                    $dtl->stock_dtl_amount = isset(InventoryVoucherService::STOCK_TYPES[$formType])
+                        ? round((float) $dtl->stock_dtl_quantity * (float) $dtl->stock_dtl_rate, 3)
+                        : (isset($pd['amount'])?$this->addNo($pd['amount']):"");
                     $dtl->stock_dtl_disc_percent =  isset($pd['dis_perc'])?$this->addNo($pd['dis_perc']):"";
                     $dtl->stock_dtl_disc_amount =  isset($pd['dis_amount'])?$this->addNo($pd['dis_amount']):"";
                     $dtl->stock_dtl_vat_percent =  isset($pd['vat_perc'])?$this->addNo($pd['vat_perc']):"";
@@ -877,11 +894,11 @@ class StockController extends Controller
                     $dtl->company_id = auth()->user()->company_id;
                     $dtl->branch_id = $new_branch_id;
                     $dtl->dtl_user_id = auth()->user()->id;
-                    $stock_total_qty += isset($pd['quantity'])?$this->addNo($pd['quantity']):0;
+                    $stock_total_qty += $formType === 'sa' ? $adjustmentQty : (isset($pd['quantity'])?$this->addNo($pd['quantity']):0);
                     $stock_total_disc_amount += isset($pd['dis_amount'])?$this->addNo($pd['dis_amount']):0;
                     $stock_total_vat_amount += isset($pd['vat_amount'])?$this->addNo($pd['vat_amount']):0;
-                    $stock_total_amount += isset($pd['amount'])?$this->addNo($pd['amount']):0;
-                    $stock_total_gross_amount += isset($pd['gross_amount'])?$this->addNo($pd['gross_amount']):0;
+                    $stock_total_amount += isset(InventoryVoucherService::STOCK_TYPES[$formType]) ? $dtl->stock_dtl_amount : (isset($pd['amount'])?$this->addNo($pd['amount']):0);
+                    $stock_total_gross_amount += isset(InventoryVoucherService::STOCK_TYPES[$formType]) ? $dtl->stock_dtl_amount : (isset($pd['gross_amount'])?$this->addNo($pd['gross_amount']):0);
 
                    // dd($dtl);
                     $dtl->save();
@@ -1015,8 +1032,8 @@ class StockController extends Controller
             }else{
                 $stock->stock_total_amount =  $stock_total_amount;
             }
-            $advanceTaxPercent = max(0, min(100, (float) $request->input('overall_vat_perc', 0)));
-            $advanceTaxAmount = (float) $request->input('overall_vat_amount', 0);
+            $advanceTaxPercent = isset(InventoryVoucherService::STOCK_TYPES[$formType]) ? 0 : max(0, min(100, (float) $request->input('overall_vat_perc', 0)));
+            $advanceTaxAmount = isset(InventoryVoucherService::STOCK_TYPES[$formType]) ? 0 : (float) $request->input('overall_vat_amount', 0);
             if ($advanceTaxAmount <= 0 && $advanceTaxPercent > 0) {
                 $advanceTaxAmount = ($stock_total_gross_amount * $advanceTaxPercent) / 100;
             }
@@ -1268,6 +1285,10 @@ class StockController extends Controller
                 // end insert update stock transfer voucher
             }
 
+            if (isset(InventoryVoucherService::STOCK_TYPES[$formType])) {
+                (new InventoryVoucherService())->sync($stock);
+            }
+
             $this->finalizeDocumentStaging($request, $this->menu_id, $form_id, $stock, !isset($id), [
                 'notification' => [
                     'listing_view' => 'vw_inve_stock',
@@ -1298,6 +1319,10 @@ class StockController extends Controller
             return $this->jsonErrorResponse($data, $e->getMessage(), 200);
         } catch (ValidationException $e) {
             DB::rollback();
+            if (isset(InventoryVoucherService::STOCK_TYPES[$formType])) {
+                $data['validator_errors'] = $e->errors();
+                return $this->jsonErrorResponse($data, collect($e->errors())->flatten()->first(), 422);
+            }
             return $this->jsonErrorResponse($data, $e->getMessage(), 200);
         } catch (Exception $e) {
             DB::rollback();
@@ -1917,7 +1942,12 @@ class StockController extends Controller
             }
 
             $stock->stock_dtls()->delete();
-            TblAccoVoucher::where('voucher_document_id',$id)->where(Utilities::currentBCB())->delete();
+            if (isset(InventoryVoucherService::STOCK_TYPES[$stock->stock_code_type])) {
+                TblAccoVoucher::where('voucher_document_id', $id)->where('voucher_type', strtoupper($stock->stock_code_type))
+                    ->where(Utilities::currentBC())->where('branch_id', $stock->branch_id)->delete();
+            } else {
+                TblAccoVoucher::where('voucher_document_id',$id)->where(Utilities::currentBCB())->delete();
+            }
             $stock->delete();
 
         }catch (QueryException $e) {
@@ -2219,6 +2249,10 @@ class StockController extends Controller
         }
 
         $query = TblAccoVoucher::where('voucher_document_id', $stock->stock_id);
+        if (isset(InventoryVoucherService::STOCK_TYPES[$stock->stock_code_type])) {
+            $query->where('voucher_type', strtoupper($stock->stock_code_type))->where('business_id', $stock->business_id)
+                ->where('company_id', $stock->company_id)->where('branch_id', $stock->branch_id);
+        }
         if (!empty($stock->voucher_id)) {
             $query->where('voucher_id', $stock->voucher_id);
         }
