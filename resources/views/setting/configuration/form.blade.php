@@ -204,6 +204,9 @@
                                                             @php $customer_group = isset($customer_group)?$customer_group:'' @endphp
                                                                 <option value="{{$chart->chart_account_id}}" {{ $chart->chart_account_id ==$customer_group?'selected':'' }}>{{$chart->chart_code}}-{{$chart->chart_name}}</option>
                                                             @endforeach
+                                                            @if(!empty($customer_group) && !$data['Chart_L2']->contains('chart_account_id', $customer_group))
+                                                                <option value="{{$customer_group}}" selected>Unavailable account #{{$customer_group}}</option>
+                                                            @endif
                                                         </select>
                                                     </div>
                                                 </div>
@@ -221,6 +224,9 @@
                                                             @php $sale_income = isset($sale_income)?$sale_income:'' @endphp
                                                                 <option value="{{$chart->chart_account_id}}" {{ $chart->chart_account_id ==$sale_income?'selected':'' }}>{{$chart->chart_code}}-{{$chart->chart_name}}</option>
                                                             @endforeach
+                                                            @if(!empty($sale_income) && !$data['Chart_L4']->contains('chart_account_id', $sale_income))
+                                                                <option value="{{$sale_income}}" selected>Unavailable account #{{$sale_income}}</option>
+                                                            @endif
                                                         </select>
                                                     </div>
                                                 </div>
@@ -239,6 +245,9 @@
                                                             @php $sale_discount = isset($sale_discount)?$sale_discount:'' @endphp
                                                                 <option value="{{$chart->chart_account_id}}" {{ $chart->chart_account_id ==$sale_discount?'selected':'' }}>{{$chart->chart_code}}-{{$chart->chart_name}}</option>
                                                             @endforeach
+                                                            @if(!empty($sale_discount) && !$data['Chart_L4']->contains('chart_account_id', $sale_discount))
+                                                                <option value="{{$sale_discount}}" selected>Unavailable account #{{$sale_discount}}</option>
+                                                            @endif
                                                         </select>
                                                     </div>
                                                 </div>
@@ -256,6 +265,9 @@
                                                             @php $sale_vat_payable = isset($sale_vat_payable)?$sale_vat_payable:'' @endphp
                                                                 <option value="{{$chart->chart_account_id}}" {{ $chart->chart_account_id ==$sale_vat_payable?'selected':'' }}>{{$chart->chart_code}}-{{$chart->chart_name}}</option>
                                                             @endforeach
+                                                            @if(!empty($sale_vat_payable) && !$data['Chart_L4']->contains('chart_account_id', $sale_vat_payable))
+                                                                <option value="{{$sale_vat_payable}}" selected>Unavailable account #{{$sale_vat_payable}}</option>
+                                                            @endif
                                                         </select>
                                                     </div>
                                                 </div>
@@ -274,6 +286,9 @@
                                                             @php $sale_stock = isset($sale_stock)?$sale_stock:'' @endphp
                                                                 <option value="{{$chart->chart_account_id}}" {{ $chart->chart_account_id ==$sale_stock?'selected':'' }}>{{$chart->chart_code}}-{{$chart->chart_name}}</option>
                                                             @endforeach
+                                                            @if(!empty($sale_stock) && !$data['Chart_L4']->contains('chart_account_id', $sale_stock))
+                                                                <option value="{{$sale_stock}}" selected>Unavailable account #{{$sale_stock}}</option>
+                                                            @endif
                                                         </select>
                                                     </div>
                                                 </div>
@@ -291,6 +306,9 @@
                                                             @php $sale_stock_consumption = isset($sale_stock_consumption)?$sale_stock_consumption:'' @endphp
                                                                 <option value="{{$chart->chart_account_id}}" {{ $chart->chart_account_id ==$sale_stock_consumption?'selected':'' }}>{{$chart->chart_code}}-{{$chart->chart_name}}</option>
                                                             @endforeach
+                                                            @if(!empty($sale_stock_consumption) && !$data['Chart_L4']->contains('chart_account_id', $sale_stock_consumption))
+                                                                <option value="{{$sale_stock_consumption}}" selected>Unavailable account #{{$sale_stock_consumption}}</option>
+                                                            @endif
                                                         </select>
                                                     </div>
                                                 </div>
@@ -309,6 +327,9 @@
                                                             @php $sale_cash_ac = isset($sale_cash_ac)?$sale_cash_ac:'' @endphp
                                                                 <option value="{{$chart->chart_account_id}}" {{ $chart->chart_account_id ==$sale_cash_ac?'selected':'' }}>{{$chart->chart_code}}-{{$chart->chart_name}}</option>
                                                             @endforeach
+                                                            @if(!empty($sale_cash_ac) && !$data['Chart_L4']->contains('chart_account_id', $sale_cash_ac))
+                                                                <option value="{{$sale_cash_ac}}" selected>Unavailable account #{{$sale_cash_ac}}</option>
+                                                            @endif
                                                         </select>
                                                     </div>
                                                 </div>
@@ -329,6 +350,9 @@
                                                                 @php $sale_return_customer_group = isset($sale_return_customer_group)?$sale_return_customer_group:'' @endphp
                                                                 <option value="{{$chart->chart_account_id}}" {{ $chart->chart_account_id ==$sale_return_customer_group?'selected':'' }}>{{$chart->chart_code}}-{{$chart->chart_name}}</option>
                                                             @endforeach
+                                                            @if(!empty($sale_return_customer_group) && !$data['Chart_L2']->contains('chart_account_id', $sale_return_customer_group))
+                                                                <option value="{{$sale_return_customer_group}}" selected>Unavailable account #{{$sale_return_customer_group}}</option>
+                                                            @endif
                                                         </select>
                                                     </div>
                                                 </div>
@@ -346,6 +370,9 @@
                                                                 @php $sale_return_income = isset($sale_return_income)?$sale_return_income:'' @endphp
                                                                 <option value="{{$chart->chart_account_id}}" {{ $chart->chart_account_id ==$sale_return_income?'selected':'' }}>{{$chart->chart_code}}-{{$chart->chart_name}}</option>
                                                             @endforeach
+                                                            @if(!empty($sale_return_income) && !$data['Chart_L4']->contains('chart_account_id', $sale_return_income))
+                                                                <option value="{{$sale_return_income}}" selected>Unavailable account #{{$sale_return_income}}</option>
+                                                            @endif
                                                         </select>
                                                     </div>
                                                 </div>
@@ -364,6 +391,9 @@
                                                                 @php $sale_return_discount = isset($sale_return_discount)?$sale_return_discount:'' @endphp
                                                                 <option value="{{$chart->chart_account_id}}" {{ $chart->chart_account_id ==$sale_return_discount?'selected':'' }}>{{$chart->chart_code}}-{{$chart->chart_name}}</option>
                                                             @endforeach
+                                                            @if(!empty($sale_return_discount) && !$data['Chart_L4']->contains('chart_account_id', $sale_return_discount))
+                                                                <option value="{{$sale_return_discount}}" selected>Unavailable account #{{$sale_return_discount}}</option>
+                                                            @endif
                                                         </select>
                                                     </div>
                                                 </div>
@@ -381,6 +411,9 @@
                                                                 @php $sale_return_vat_payable = isset($sale_return_vat_payable)?$sale_return_vat_payable:'' @endphp
                                                                 <option value="{{$chart->chart_account_id}}" {{ $chart->chart_account_id ==$sale_return_vat_payable?'selected':'' }}>{{$chart->chart_code}}-{{$chart->chart_name}}</option>
                                                             @endforeach
+                                                            @if(!empty($sale_return_vat_payable) && !$data['Chart_L4']->contains('chart_account_id', $sale_return_vat_payable))
+                                                                <option value="{{$sale_return_vat_payable}}" selected>Unavailable account #{{$sale_return_vat_payable}}</option>
+                                                            @endif
                                                         </select>
                                                     </div>
                                                 </div>
@@ -399,6 +432,9 @@
                                                                 @php $sale_return_stock = isset($sale_return_stock)?$sale_return_stock:'' @endphp
                                                                 <option value="{{$chart->chart_account_id}}" {{ $chart->chart_account_id ==$sale_return_stock?'selected':'' }}>{{$chart->chart_code}}-{{$chart->chart_name}}</option>
                                                             @endforeach
+                                                            @if(!empty($sale_return_stock) && !$data['Chart_L4']->contains('chart_account_id', $sale_return_stock))
+                                                                <option value="{{$sale_return_stock}}" selected>Unavailable account #{{$sale_return_stock}}</option>
+                                                            @endif
                                                         </select>
                                                     </div>
                                                 </div>
@@ -416,6 +452,9 @@
                                                                 @php $sale_return_stock_consumption = isset($sale_return_stock_consumption)?$sale_return_stock_consumption:'' @endphp
                                                                 <option value="{{$chart->chart_account_id}}" {{ $chart->chart_account_id ==$sale_return_stock_consumption?'selected':'' }}>{{$chart->chart_code}}-{{$chart->chart_name}}</option>
                                                             @endforeach
+                                                            @if(!empty($sale_return_stock_consumption) && !$data['Chart_L4']->contains('chart_account_id', $sale_return_stock_consumption))
+                                                                <option value="{{$sale_return_stock_consumption}}" selected>Unavailable account #{{$sale_return_stock_consumption}}</option>
+                                                            @endif
                                                         </select>
                                                     </div>
                                                 </div>
@@ -434,6 +473,9 @@
                                                                 @php $sale_return_cash_ac = isset($sale_return_cash_ac)?$sale_return_cash_ac:'' @endphp
                                                                 <option value="{{$chart->chart_account_id}}" {{ $chart->chart_account_id ==$sale_return_cash_ac?'selected':'' }}>{{$chart->chart_code}}-{{$chart->chart_name}}</option>
                                                             @endforeach
+                                                            @if(!empty($sale_return_cash_ac) && !$data['Chart_L4']->contains('chart_account_id', $sale_return_cash_ac))
+                                                                <option value="{{$sale_return_cash_ac}}" selected>Unavailable account #{{$sale_return_cash_ac}}</option>
+                                                            @endif
                                                         </select>
                                                     </div>
                                                 </div>
@@ -454,6 +496,9 @@
                                                                 @php $sale_fee_cash_ac = isset($sale_fee_cash_ac)?$sale_fee_cash_ac:'' @endphp
                                                                 <option value="{{$chart->chart_account_id}}" {{ $chart->chart_account_id ==$sale_fee_cash_ac?'selected':'' }}>{{$chart->chart_code}}-{{$chart->chart_name}}</option>
                                                             @endforeach
+                                                            @if(!empty($sale_fee_cash_ac) && !$data['Chart_L4']->contains('chart_account_id', $sale_fee_cash_ac))
+                                                                <option value="{{$sale_fee_cash_ac}}" selected>Unavailable account #{{$sale_fee_cash_ac}}</option>
+                                                            @endif
                                                         </select>
                                                     </div>
                                                 </div>
@@ -471,6 +516,9 @@
                                                                 @php $sale_fee_income = isset($sale_fee_income)?$sale_fee_income:'' @endphp
                                                                 <option value="{{$chart->chart_account_id}}" {{ $chart->chart_account_id ==$sale_fee_income?'selected':'' }}>{{$chart->chart_code}}-{{$chart->chart_name}}</option>
                                                             @endforeach
+                                                            @if(!empty($sale_fee_income) && !$data['Chart_L4']->contains('chart_account_id', $sale_fee_income))
+                                                                <option value="{{$sale_fee_income}}" selected>Unavailable account #{{$sale_fee_income}}</option>
+                                                            @endif
                                                         </select>
                                                     </div>
                                                 </div>
@@ -489,6 +537,9 @@
                                                                 @php $sale_fee_discount = isset($sale_fee_discount)?$sale_fee_discount:'' @endphp
                                                                 <option value="{{$chart->chart_account_id}}" {{ $chart->chart_account_id ==$sale_fee_discount?'selected':'' }}>{{$chart->chart_code}}-{{$chart->chart_name}}</option>
                                                             @endforeach
+                                                            @if(!empty($sale_fee_discount) && !$data['Chart_L4']->contains('chart_account_id', $sale_fee_discount))
+                                                                <option value="{{$sale_fee_discount}}" selected>Unavailable account #{{$sale_fee_discount}}</option>
+                                                            @endif
                                                         </select>
                                                     </div>
                                                 </div>
@@ -506,6 +557,9 @@
                                                                 @php $sale_fee_vat_payable = isset($sale_fee_vat_payable)?$sale_fee_vat_payable:'' @endphp
                                                                 <option value="{{$chart->chart_account_id}}" {{ $chart->chart_account_id ==$sale_fee_vat_payable?'selected':'' }}>{{$chart->chart_code}}-{{$chart->chart_name}}</option>
                                                             @endforeach
+                                                            @if(!empty($sale_fee_vat_payable) && !$data['Chart_L4']->contains('chart_account_id', $sale_fee_vat_payable))
+                                                                <option value="{{$sale_fee_vat_payable}}" selected>Unavailable account #{{$sale_fee_vat_payable}}</option>
+                                                            @endif
                                                         </select>
                                                     </div>
                                                 </div>
@@ -524,6 +578,9 @@
                                                                 @php $sale_fee_stock = isset($sale_fee_stock)?$sale_fee_stock:'' @endphp
                                                                 <option value="{{$chart->chart_account_id}}" {{ $chart->chart_account_id ==$sale_fee_stock?'selected':'' }}>{{$chart->chart_code}}-{{$chart->chart_name}}</option>
                                                             @endforeach
+                                                            @if(!empty($sale_fee_stock) && !$data['Chart_L4']->contains('chart_account_id', $sale_fee_stock))
+                                                                <option value="{{$sale_fee_stock}}" selected>Unavailable account #{{$sale_fee_stock}}</option>
+                                                            @endif
                                                         </select>
                                                     </div>
                                                 </div>
@@ -541,6 +598,9 @@
                                                                 @php $sale_fee_stock_consumption = isset($sale_fee_stock_consumption)?$sale_fee_stock_consumption:'' @endphp
                                                                 <option value="{{$chart->chart_account_id}}" {{ $chart->chart_account_id ==$sale_fee_stock_consumption?'selected':'' }}>{{$chart->chart_code}}-{{$chart->chart_name}}</option>
                                                             @endforeach
+                                                            @if(!empty($sale_fee_stock_consumption) && !$data['Chart_L4']->contains('chart_account_id', $sale_fee_stock_consumption))
+                                                                <option value="{{$sale_fee_stock_consumption}}" selected>Unavailable account #{{$sale_fee_stock_consumption}}</option>
+                                                            @endif
                                                         </select>
                                                     </div>
                                                 </div>
@@ -561,6 +621,9 @@
                                                                 @php $display_rent_fee_cash_ac = isset($display_rent_fee_cash_ac)?$display_rent_fee_cash_ac:'' @endphp
                                                                 <option value="{{$chart->chart_account_id}}" {{ $chart->chart_account_id ==$display_rent_fee_cash_ac?'selected':'' }}>{{$chart->chart_code}}-{{$chart->chart_name}}</option>
                                                             @endforeach
+                                                            @if(!empty($display_rent_fee_cash_ac) && !$data['Chart_L4']->contains('chart_account_id', $display_rent_fee_cash_ac))
+                                                                <option value="{{$display_rent_fee_cash_ac}}" selected>Unavailable account #{{$display_rent_fee_cash_ac}}</option>
+                                                            @endif
                                                         </select>
                                                     </div>
                                                 </div>
@@ -578,6 +641,9 @@
                                                                 @php $display_rent_fee_income = isset($display_rent_fee_income)?$display_rent_fee_income:'' @endphp
                                                                 <option value="{{$chart->chart_account_id}}" {{ $chart->chart_account_id ==$display_rent_fee_income?'selected':'' }}>{{$chart->chart_code}}-{{$chart->chart_name}}</option>
                                                             @endforeach
+                                                            @if(!empty($display_rent_fee_income) && !$data['Chart_L4']->contains('chart_account_id', $display_rent_fee_income))
+                                                                <option value="{{$display_rent_fee_income}}" selected>Unavailable account #{{$display_rent_fee_income}}</option>
+                                                            @endif
                                                         </select>
                                                     </div>
                                                 </div>
@@ -596,6 +662,9 @@
                                                                 @php $display_rent_fee_discount = isset($display_rent_fee_discount)?$display_rent_fee_discount:'' @endphp
                                                                 <option value="{{$chart->chart_account_id}}" {{ $chart->chart_account_id ==$display_rent_fee_discount?'selected':'' }}>{{$chart->chart_code}}-{{$chart->chart_name}}</option>
                                                             @endforeach
+                                                            @if(!empty($display_rent_fee_discount) && !$data['Chart_L4']->contains('chart_account_id', $display_rent_fee_discount))
+                                                                <option value="{{$display_rent_fee_discount}}" selected>Unavailable account #{{$display_rent_fee_discount}}</option>
+                                                            @endif
                                                         </select>
                                                     </div>
                                                 </div>
@@ -613,6 +682,9 @@
                                                                 @php $display_rent_fee_vat_payable = isset($display_rent_fee_vat_payable)?$display_rent_fee_vat_payable:'' @endphp
                                                                 <option value="{{$chart->chart_account_id}}" {{ $chart->chart_account_id ==$display_rent_fee_vat_payable?'selected':'' }}>{{$chart->chart_code}}-{{$chart->chart_name}}</option>
                                                             @endforeach
+                                                            @if(!empty($display_rent_fee_vat_payable) && !$data['Chart_L4']->contains('chart_account_id', $display_rent_fee_vat_payable))
+                                                                <option value="{{$display_rent_fee_vat_payable}}" selected>Unavailable account #{{$display_rent_fee_vat_payable}}</option>
+                                                            @endif
                                                         </select>
                                                     </div>
                                                 </div>
@@ -631,6 +703,9 @@
                                                                 @php $display_rent_fee_stock = isset($display_rent_fee_stock)?$display_rent_fee_stock:'' @endphp
                                                                 <option value="{{$chart->chart_account_id}}" {{ $chart->chart_account_id ==$display_rent_fee_stock?'selected':'' }}>{{$chart->chart_code}}-{{$chart->chart_name}}</option>
                                                             @endforeach
+                                                            @if(!empty($display_rent_fee_stock) && !$data['Chart_L4']->contains('chart_account_id', $display_rent_fee_stock))
+                                                                <option value="{{$display_rent_fee_stock}}" selected>Unavailable account #{{$display_rent_fee_stock}}</option>
+                                                            @endif
                                                         </select>
                                                     </div>
                                                 </div>
@@ -648,6 +723,9 @@
                                                                 @php $display_rent_fee_stock_consumption = isset($display_rent_fee_stock_consumption)?$display_rent_fee_stock_consumption:'' @endphp
                                                                 <option value="{{$chart->chart_account_id}}" {{ $chart->chart_account_id ==$display_rent_fee_stock_consumption?'selected':'' }}>{{$chart->chart_code}}-{{$chart->chart_name}}</option>
                                                             @endforeach
+                                                            @if(!empty($display_rent_fee_stock_consumption) && !$data['Chart_L4']->contains('chart_account_id', $display_rent_fee_stock_consumption))
+                                                                <option value="{{$display_rent_fee_stock_consumption}}" selected>Unavailable account #{{$display_rent_fee_stock_consumption}}</option>
+                                                            @endif
                                                         </select>
                                                     </div>
                                                 </div>
@@ -668,6 +746,9 @@
                                                                 @php $rebate_invoice_cash_ac = isset($rebate_invoice_cash_ac)?$rebate_invoice_cash_ac:'' @endphp
                                                                 <option value="{{$chart->chart_account_id}}" {{ $chart->chart_account_id ==$rebate_invoice_cash_ac?'selected':'' }}>{{$chart->chart_code}}-{{$chart->chart_name}}</option>
                                                             @endforeach
+                                                            @if(!empty($rebate_invoice_cash_ac) && !$data['Chart_L4']->contains('chart_account_id', $rebate_invoice_cash_ac))
+                                                                <option value="{{$rebate_invoice_cash_ac}}" selected>Unavailable account #{{$rebate_invoice_cash_ac}}</option>
+                                                            @endif
                                                         </select>
                                                     </div>
                                                 </div>
@@ -685,6 +766,9 @@
                                                                 @php $rebate_invoice_income = isset($rebate_invoice_income)?$rebate_invoice_income:'' @endphp
                                                                 <option value="{{$chart->chart_account_id}}" {{ $chart->chart_account_id ==$rebate_invoice_income?'selected':'' }}>{{$chart->chart_code}}-{{$chart->chart_name}}</option>
                                                             @endforeach
+                                                            @if(!empty($rebate_invoice_income) && !$data['Chart_L4']->contains('chart_account_id', $rebate_invoice_income))
+                                                                <option value="{{$rebate_invoice_income}}" selected>Unavailable account #{{$rebate_invoice_income}}</option>
+                                                            @endif
                                                         </select>
                                                     </div>
                                                 </div>
@@ -703,6 +787,9 @@
                                                                 @php $rebate_invoice_discount = isset($rebate_invoice_discount)?$rebate_invoice_discount:'' @endphp
                                                                 <option value="{{$chart->chart_account_id}}" {{ $chart->chart_account_id ==$rebate_invoice_discount?'selected':'' }}>{{$chart->chart_code}}-{{$chart->chart_name}}</option>
                                                             @endforeach
+                                                            @if(!empty($rebate_invoice_discount) && !$data['Chart_L4']->contains('chart_account_id', $rebate_invoice_discount))
+                                                                <option value="{{$rebate_invoice_discount}}" selected>Unavailable account #{{$rebate_invoice_discount}}</option>
+                                                            @endif
                                                         </select>
                                                     </div>
                                                 </div>
@@ -720,6 +807,9 @@
                                                                 @php $rebate_invoice_vat_payable = isset($rebate_invoice_vat_payable)?$rebate_invoice_vat_payable:'' @endphp
                                                                 <option value="{{$chart->chart_account_id}}" {{ $chart->chart_account_id ==$rebate_invoice_vat_payable?'selected':'' }}>{{$chart->chart_code}}-{{$chart->chart_name}}</option>
                                                             @endforeach
+                                                            @if(!empty($rebate_invoice_vat_payable) && !$data['Chart_L4']->contains('chart_account_id', $rebate_invoice_vat_payable))
+                                                                <option value="{{$rebate_invoice_vat_payable}}" selected>Unavailable account #{{$rebate_invoice_vat_payable}}</option>
+                                                            @endif
                                                         </select>
                                                     </div>
                                                 </div>
@@ -738,6 +828,9 @@
                                                                 @php $rebate_invoice_stock = isset($rebate_invoice_stock)?$rebate_invoice_stock:'' @endphp
                                                                 <option value="{{$chart->chart_account_id}}" {{ $chart->chart_account_id ==$rebate_invoice_stock?'selected':'' }}>{{$chart->chart_code}}-{{$chart->chart_name}}</option>
                                                             @endforeach
+                                                            @if(!empty($rebate_invoice_stock) && !$data['Chart_L4']->contains('chart_account_id', $rebate_invoice_stock))
+                                                                <option value="{{$rebate_invoice_stock}}" selected>Unavailable account #{{$rebate_invoice_stock}}</option>
+                                                            @endif
                                                         </select>
                                                     </div>
                                                 </div>
@@ -755,6 +848,9 @@
                                                                 @php $rebate_invoice_stock_consumption = isset($rebate_invoice_stock_consumption)?$rebate_invoice_stock_consumption:'' @endphp
                                                                 <option value="{{$chart->chart_account_id}}" {{ $chart->chart_account_id ==$rebate_invoice_stock_consumption?'selected':'' }}>{{$chart->chart_code}}-{{$chart->chart_name}}</option>
                                                             @endforeach
+                                                            @if(!empty($rebate_invoice_stock_consumption) && !$data['Chart_L4']->contains('chart_account_id', $rebate_invoice_stock_consumption))
+                                                                <option value="{{$rebate_invoice_stock_consumption}}" selected>Unavailable account #{{$rebate_invoice_stock_consumption}}</option>
+                                                            @endif
                                                         </select>
                                                     </div>
                                                 </div>
@@ -775,6 +871,9 @@
                                                             @php $supplier_group = isset($supplier_group)?$supplier_group:'' @endphp
                                                                 <option value="{{$chart->chart_account_id}}" {{ $chart->chart_account_id ==$supplier_group?'selected':'' }}>{{$chart->chart_code}}-{{$chart->chart_name}}</option>
                                                             @endforeach
+                                                            @if(!empty($supplier_group) && !$data['Chart_L2']->contains('chart_account_id', $supplier_group))
+                                                                <option value="{{$supplier_group}}" selected>Unavailable account #{{$supplier_group}}</option>
+                                                            @endif
                                                         </select>
                                                     </div>
                                                 </div>
@@ -792,6 +891,9 @@
                                                             @php $purchase_stock = isset($purchase_stock)?$purchase_stock:'' @endphp
                                                                 <option value="{{$chart->chart_account_id}}" {{ $chart->chart_account_id ==$purchase_stock?'selected':'' }}>{{$chart->chart_code}}-{{$chart->chart_name}}</option>
                                                             @endforeach
+                                                            @if(!empty($purchase_stock) && !$data['Chart_L4']->contains('chart_account_id', $purchase_stock))
+                                                                <option value="{{$purchase_stock}}" selected>Unavailable account #{{$purchase_stock}}</option>
+                                                            @endif
                                                         </select>
                                                     </div>
                                                 </div>
@@ -810,6 +912,9 @@
                                                             @php $purchase_discount = isset($purchase_discount)?$purchase_discount:'' @endphp
                                                                 <option value="{{$chart->chart_account_id}}" {{ $chart->chart_account_id ==$purchase_discount?'selected':'' }}>{{$chart->chart_code}}-{{$chart->chart_name}}</option>
                                                             @endforeach
+                                                            @if(!empty($purchase_discount) && !$data['Chart_L4']->contains('chart_account_id', $purchase_discount))
+                                                                <option value="{{$purchase_discount}}" selected>Unavailable account #{{$purchase_discount}}</option>
+                                                            @endif
                                                         </select>
                                                     </div>
                                                 </div>
@@ -827,6 +932,9 @@
                                                             @php $purchase_vat = isset($purchase_vat)?$purchase_vat:'' @endphp
                                                                 <option value="{{$chart->chart_account_id}}" {{ $chart->chart_account_id ==$purchase_vat?'selected':'' }}>{{$chart->chart_code}}-{{$chart->chart_name}}</option>
                                                             @endforeach
+                                                            @if(!empty($purchase_vat) && !$data['Chart_L4']->contains('chart_account_id', $purchase_vat))
+                                                                <option value="{{$purchase_vat}}" selected>Unavailable account #{{$purchase_vat}}</option>
+                                                            @endif
                                                         </select>
                                                     </div>
                                                 </div>
@@ -847,6 +955,9 @@
                                                             @php $bank_group = isset($bank_group)?$bank_group:'' @endphp
                                                                 <option value="{{$chart->chart_account_id}}" {{ $chart->chart_account_id ==$bank_group?'selected':'' }}>{{$chart->chart_code}}-{{$chart->chart_name}}</option>
                                                             @endforeach
+                                                            @if(!empty($bank_group) && !$data['Chart_L3']->contains('chart_account_id', $bank_group))
+                                                                <option value="{{$bank_group}}" selected>Unavailable account #{{$bank_group}}</option>
+                                                            @endif
                                                         </select>
                                                     </div>
                                                 </div>
@@ -864,6 +975,9 @@
                                                             @php $cash_group = isset($cash_group)?$cash_group:'' @endphp
                                                                 <option value="{{$chart->chart_account_id}}" {{ $chart->chart_account_id ==$cash_group?'selected':'' }}>{{$chart->chart_code}}-{{$chart->chart_name}}</option>
                                                             @endforeach
+                                                            @if(!empty($cash_group) && !$data['Chart_L3']->contains('chart_account_id', $cash_group))
+                                                                <option value="{{$cash_group}}" selected>Unavailable account #{{$cash_group}}</option>
+                                                            @endif
                                                         </select>
                                                     </div>
                                                 </div>
@@ -882,6 +996,9 @@
                                                                 @php $payment_receive_dr_ac = isset($payment_receive_dr_ac)?$payment_receive_dr_ac:'' @endphp
                                                                 <option value="{{$chart->chart_account_id}}" {{ $chart->chart_account_id == $payment_receive_dr_ac ?'selected':'' }}>{{$chart->chart_code}}-{{$chart->chart_name}}</option>
                                                             @endforeach
+                                                            @if(!empty($payment_receive_dr_ac) && !$data['Chart_L4']->contains('chart_account_id', $payment_receive_dr_ac))
+                                                                <option value="{{$payment_receive_dr_ac}}" selected>Unavailable account #{{$payment_receive_dr_ac}}</option>
+                                                            @endif
                                                         </select>
                                                     </div>
                                                 </div>
@@ -899,6 +1016,9 @@
                                                                 @php $payment_receive_cr_ac = isset($payment_receive_cr_ac)?$payment_receive_cr_ac:'' @endphp
                                                                 <option value="{{$chart->chart_account_id}}" {{ $chart->chart_account_id ==$payment_receive_cr_ac?'selected':'' }}>{{$chart->chart_code}}-{{$chart->chart_name}}</option>
                                                             @endforeach
+                                                            @if(!empty($payment_receive_cr_ac) && !$data['Chart_L4']->contains('chart_account_id', $payment_receive_cr_ac))
+                                                                <option value="{{$payment_receive_cr_ac}}" selected>Unavailable account #{{$payment_receive_cr_ac}}</option>
+                                                            @endif
                                                         </select>
                                                     </div>
                                                 </div>
@@ -917,6 +1037,9 @@
                                                                 @php $general_cash_ac = isset($general_cash_ac)?$general_cash_ac:'' @endphp
                                                                 <option value="{{$chart->chart_account_id}}" {{ $chart->chart_account_id == $general_cash_ac ?'selected':'' }}>{{$chart->chart_code}}-{{$chart->chart_name}}</option>
                                                             @endforeach
+                                                            @if(!empty($general_cash_ac) && !$data['Chart_L4']->contains('chart_account_id', $general_cash_ac))
+                                                                <option value="{{$general_cash_ac}}" selected>Unavailable account #{{$general_cash_ac}}</option>
+                                                            @endif
                                                         </select>
                                                     </div>
                                                 </div>
@@ -934,6 +1057,9 @@
                                                                 @php $excess_cash_ac = isset($excess_cash_ac)?$excess_cash_ac:'' @endphp
                                                                 <option value="{{$chart->chart_account_id}}" {{ $chart->chart_account_id ==$excess_cash_ac?'selected':'' }}>{{$chart->chart_code}}-{{$chart->chart_name}}</option>
                                                             @endforeach
+                                                            @if(!empty($excess_cash_ac) && !$data['Chart_L4']->contains('chart_account_id', $excess_cash_ac))
+                                                                <option value="{{$excess_cash_ac}}" selected>Unavailable account #{{$excess_cash_ac}}</option>
+                                                            @endif
                                                         </select>
                                                     </div>
                                                 </div>
@@ -952,6 +1078,9 @@
                                                                 @php $bank_distribution_cr_ac = isset($bank_distribution_cr_ac)?$bank_distribution_cr_ac:'' @endphp
                                                                 <option value="{{$chart->chart_account_id}}" {{ $chart->chart_account_id == $bank_distribution_cr_ac ?'selected':'' }}>{{$chart->chart_code}}-{{$chart->chart_name}}</option>
                                                             @endforeach
+                                                            @if(!empty($bank_distribution_cr_ac) && !$data['Chart_L4']->contains('chart_account_id', $bank_distribution_cr_ac))
+                                                                <option value="{{$bank_distribution_cr_ac}}" selected>Unavailable account #{{$bank_distribution_cr_ac}}</option>
+                                                            @endif
                                                         </select>
                                                     </div>
                                                 </div>
@@ -1031,9 +1160,12 @@
                                                                     <select class="form-control erp-form-control-sm kt-acc-select2 moveIndex" name="acc[{{$i}}][stock_transfer_income]">
                                                                         <option value="0">Select</option>
                                                                         @php $stock_transfer_income = isset($stock_transfer_income)?$stock_transfer_income :''; @endphp
-                                                                        @foreach($data['Chart_L4'] as $chart)
-                                                                            <option value="{{$chart->chart_account_id}}" {{($stock_transfer_income == $chart->chart_account_id)?"selected":""}}>{{$chart->chart_name}}</option>
-                                                                        @endforeach
+                                                                        @php $selectedAccount = $data['account_lookup']->get($stock_transfer_income); @endphp
+                                                                        @if($selectedAccount)
+                                                                            <option value="{{$selectedAccount->chart_account_id}}" selected>{{$selectedAccount->chart_name}}</option>
+                                                                        @elseif(!empty($stock_transfer_income))
+                                                                            <option value="{{$stock_transfer_income}}" selected>Unavailable account #{{$stock_transfer_income}}</option>
+                                                                        @endif
                                                                     </select>
                                                                 </div>
                                                             </td>
@@ -1042,9 +1174,12 @@
                                                                     <select class="form-control erp-form-control-sm kt-acc-select2 moveIndex" name="acc[{{$i}}][stock_transfer_stock]">
                                                                         <option value="0">Select</option>
                                                                         @php $stock_transfer_stock = isset($stock_transfer_stock)?$stock_transfer_stock :''; @endphp
-                                                                        @foreach($data['Chart_L4'] as $chart)
-                                                                            <option value="{{$chart->chart_account_id}}" {{($stock_transfer_stock == $chart->chart_account_id)?"selected":""}}>{{$chart->chart_name}}</option>
-                                                                        @endforeach
+                                                                        @php $selectedAccount = $data['account_lookup']->get($stock_transfer_stock); @endphp
+                                                                        @if($selectedAccount)
+                                                                            <option value="{{$selectedAccount->chart_account_id}}" selected>{{$selectedAccount->chart_name}}</option>
+                                                                        @elseif(!empty($stock_transfer_stock))
+                                                                            <option value="{{$stock_transfer_stock}}" selected>Unavailable account #{{$stock_transfer_stock}}</option>
+                                                                        @endif
                                                                     </select>
                                                                 </div>
                                                             </td>
@@ -1053,9 +1188,12 @@
                                                                     <select class="form-control erp-form-control-sm kt-acc-select2 moveIndex" name="acc[{{$i}}][stock_transfer_branch]">
                                                                         <option value="0">Select</option>
                                                                         @php $stock_transfer_branch = isset($stock_transfer_branch)?$stock_transfer_branch :''; @endphp
-                                                                        @foreach($data['Chart_L4'] as $chart)
-                                                                            <option value="{{$chart->chart_account_id}}" {{($stock_transfer_branch == $chart->chart_account_id)?"selected":""}}>{{$chart->chart_name}}</option>
-                                                                        @endforeach
+                                                                        @php $selectedAccount = $data['account_lookup']->get($stock_transfer_branch); @endphp
+                                                                        @if($selectedAccount)
+                                                                            <option value="{{$selectedAccount->chart_account_id}}" selected>{{$selectedAccount->chart_name}}</option>
+                                                                        @elseif(!empty($stock_transfer_branch))
+                                                                            <option value="{{$stock_transfer_branch}}" selected>Unavailable account #{{$stock_transfer_branch}}</option>
+                                                                        @endif
                                                                     </select>
                                                                 </div>
                                                             </td>
@@ -1064,9 +1202,12 @@
                                                                     <select class="form-control erp-form-control-sm kt-acc-select2 moveIndex" name="acc[{{$i}}][stock_transfer_cash]">
                                                                         <option value="0">Select</option>
                                                                         @php $stock_transfer_cash = isset($stock_transfer_cash)?$stock_transfer_cash :''; @endphp
-                                                                        @foreach($data['Chart_L4'] as $chart)
-                                                                            <option value="{{$chart->chart_account_id}}" {{($stock_transfer_cash == $chart->chart_account_id)?"selected":""}}>{{$chart->chart_name}}</option>
-                                                                        @endforeach
+                                                                        @php $selectedAccount = $data['account_lookup']->get($stock_transfer_cash); @endphp
+                                                                        @if($selectedAccount)
+                                                                            <option value="{{$selectedAccount->chart_account_id}}" selected>{{$selectedAccount->chart_name}}</option>
+                                                                        @elseif(!empty($stock_transfer_cash))
+                                                                            <option value="{{$stock_transfer_cash}}" selected>Unavailable account #{{$stock_transfer_cash}}</option>
+                                                                        @endif
                                                                     </select>
                                                                 </div>
                                                             </td>
@@ -1075,9 +1216,12 @@
                                                                     <select class="form-control erp-form-control-sm kt-acc-select2 moveIndex" name="acc[{{$i}}][stock_transfer_vat]">
                                                                         <option value="0">Select</option>
                                                                         @php $stock_transfer_vat = isset($stock_transfer_vat)?$stock_transfer_vat :''; @endphp
-                                                                        @foreach($data['Chart_L4'] as $chart)
-                                                                            <option value="{{$chart->chart_account_id}}" {{($stock_transfer_vat == $chart->chart_account_id)?"selected":""}}>{{$chart->chart_name}}</option>
-                                                                        @endforeach
+                                                                        @php $selectedAccount = $data['account_lookup']->get($stock_transfer_vat); @endphp
+                                                                        @if($selectedAccount)
+                                                                            <option value="{{$selectedAccount->chart_account_id}}" selected>{{$selectedAccount->chart_name}}</option>
+                                                                        @elseif(!empty($stock_transfer_vat))
+                                                                            <option value="{{$stock_transfer_vat}}" selected>Unavailable account #{{$stock_transfer_vat}}</option>
+                                                                        @endif
                                                                     </select>
                                                                 </div>
                                                             </td>
@@ -1086,9 +1230,12 @@
                                                                     <select class="form-control erp-form-control-sm kt-acc-select2 moveIndex" name="acc[{{$i}}][stock_transfer_discount]">
                                                                         <option value="0">Select</option>
                                                                         @php $stock_transfer_discount = isset($stock_transfer_discount)?$stock_transfer_discount :''; @endphp
-                                                                        @foreach($data['Chart_L4'] as $chart)
-                                                                            <option value="{{$chart->chart_account_id}}" {{($stock_transfer_discount == $chart->chart_account_id)?"selected":""}}>{{$chart->chart_name}}</option>
-                                                                        @endforeach
+                                                                        @php $selectedAccount = $data['account_lookup']->get($stock_transfer_discount); @endphp
+                                                                        @if($selectedAccount)
+                                                                            <option value="{{$selectedAccount->chart_account_id}}" selected>{{$selectedAccount->chart_name}}</option>
+                                                                        @elseif(!empty($stock_transfer_discount))
+                                                                            <option value="{{$stock_transfer_discount}}" selected>Unavailable account #{{$stock_transfer_discount}}</option>
+                                                                        @endif
                                                                     </select>
                                                                 </div>
                                                             </td>
@@ -1097,9 +1244,12 @@
                                                                     <select class="form-control erp-form-control-sm kt-acc-select2 moveIndex" name="acc[{{$i}}][store_receive_stock]">
                                                                         <option value="0">Select</option>
                                                                         @php $store_receive_stock = isset($store_receive_stock)?$store_receive_stock :''; @endphp
-                                                                        @foreach($data['Chart_L4'] as $chart)
-                                                                            <option value="{{$chart->chart_account_id}}" {{($store_receive_stock == $chart->chart_account_id)?"selected":""}}>{{$chart->chart_name}}</option>
-                                                                        @endforeach
+                                                                        @php $selectedAccount = $data['account_lookup']->get($store_receive_stock); @endphp
+                                                                        @if($selectedAccount)
+                                                                            <option value="{{$selectedAccount->chart_account_id}}" selected>{{$selectedAccount->chart_name}}</option>
+                                                                        @elseif(!empty($store_receive_stock))
+                                                                            <option value="{{$store_receive_stock}}" selected>Unavailable account #{{$store_receive_stock}}</option>
+                                                                        @endif
                                                                     </select>
                                                                 </div>
                                                             </td>
@@ -1108,9 +1258,12 @@
                                                                     <select class="form-control erp-form-control-sm kt-acc-select2 moveIndex" name="acc[{{$i}}][stock_receive_cash]">
                                                                         <option value="0">Select</option>
                                                                         @php $stock_receive_cash = isset($stock_receive_cash)?$stock_receive_cash :''; @endphp
-                                                                        @foreach($data['Chart_L4'] as $chart)
-                                                                            <option value="{{$chart->chart_account_id}}" {{($stock_receive_cash == $chart->chart_account_id)?"selected":""}}>{{$chart->chart_name}}</option>
-                                                                        @endforeach
+                                                                        @php $selectedAccount = $data['account_lookup']->get($stock_receive_cash); @endphp
+                                                                        @if($selectedAccount)
+                                                                            <option value="{{$selectedAccount->chart_account_id}}" selected>{{$selectedAccount->chart_name}}</option>
+                                                                        @elseif(!empty($stock_receive_cash))
+                                                                            <option value="{{$stock_receive_cash}}" selected>Unavailable account #{{$stock_receive_cash}}</option>
+                                                                        @endif
                                                                     </select>
                                                                 </div>
                                                             </td>
@@ -1119,9 +1272,12 @@
                                                                     <select class="form-control erp-form-control-sm kt-acc-select2 moveIndex" name="acc[{{$i}}][stock_receive_branch]">
                                                                         <option value="0">Select</option>
                                                                         @php $stock_receive_branch = isset($stock_receive_branch)?$stock_receive_branch :''; @endphp
-                                                                        @foreach($data['Chart_L4'] as $chart)
-                                                                            <option value="{{$chart->chart_account_id}}" {{($stock_receive_branch == $chart->chart_account_id)?"selected":""}}>{{$chart->chart_name}}</option>
-                                                                        @endforeach
+                                                                        @php $selectedAccount = $data['account_lookup']->get($stock_receive_branch); @endphp
+                                                                        @if($selectedAccount)
+                                                                            <option value="{{$selectedAccount->chart_account_id}}" selected>{{$selectedAccount->chart_name}}</option>
+                                                                        @elseif(!empty($stock_receive_branch))
+                                                                            <option value="{{$stock_receive_branch}}" selected>Unavailable account #{{$stock_receive_branch}}</option>
+                                                                        @endif
                                                                     </select>
                                                                 </div>
                                                             </td>
@@ -1130,9 +1286,12 @@
                                                                     <select class="form-control erp-form-control-sm kt-acc-select2 moveIndex" name="acc[{{$i}}][stock_receive_vat]">
                                                                         <option value="0">Select</option>
                                                                         @php $stock_receive_vat = isset($stock_receive_vat)?$stock_receive_vat :''; @endphp
-                                                                        @foreach($data['Chart_L4'] as $chart)
-                                                                            <option value="{{$chart->chart_account_id}}" {{($stock_receive_vat == $chart->chart_account_id)?"selected":""}}>{{$chart->chart_name}}</option>
-                                                                        @endforeach
+                                                                        @php $selectedAccount = $data['account_lookup']->get($stock_receive_vat); @endphp
+                                                                        @if($selectedAccount)
+                                                                            <option value="{{$selectedAccount->chart_account_id}}" selected>{{$selectedAccount->chart_name}}</option>
+                                                                        @elseif(!empty($stock_receive_vat))
+                                                                            <option value="{{$stock_receive_vat}}" selected>Unavailable account #{{$stock_receive_vat}}</option>
+                                                                        @endif
                                                                     </select>
                                                                 </div>
                                                             </td>
@@ -1141,9 +1300,12 @@
                                                                     <select class="form-control erp-form-control-sm kt-acc-select2 moveIndex" name="acc[{{$i}}][stock_receive_discount]">
                                                                         <option value="0">Select</option>
                                                                         @php $stock_receive_discount = isset($stock_receive_discount)?$stock_receive_discount :''; @endphp
-                                                                        @foreach($data['Chart_L4'] as $chart)
-                                                                            <option value="{{$chart->chart_account_id}}" {{($stock_receive_discount == $chart->chart_account_id)?"selected":""}}>{{$chart->chart_name}}</option>
-                                                                        @endforeach
+                                                                        @php $selectedAccount = $data['account_lookup']->get($stock_receive_discount); @endphp
+                                                                        @if($selectedAccount)
+                                                                            <option value="{{$selectedAccount->chart_account_id}}" selected>{{$selectedAccount->chart_name}}</option>
+                                                                        @elseif(!empty($stock_receive_discount))
+                                                                            <option value="{{$stock_receive_discount}}" selected>Unavailable account #{{$stock_receive_discount}}</option>
+                                                                        @endif
                                                                     </select>
                                                                 </div>
                                                             </td>
@@ -1152,9 +1314,13 @@
                                                                 <div class="erp-select2">
                                                                     <select aria-label="{{$label}} - {{$data['branches'][$i]['branch_name']}}" class="form-control erp-form-control-sm kt-acc-select2 moveIndex" name="acc[{{$i}}][{{$field}}]">
                                                                         <option value="">Select</option>
-                                                                        @foreach($data['inventory_accounts'] as $chart)
-                                                                            <option value="{{$chart->chart_account_id}}" {{($inventoryBranchAccounts && $inventoryBranchAccounts->{$field} == $chart->chart_account_id) ? 'selected' : ''}}>{{$chart->chart_code}} - {{$chart->chart_name}}</option>
-                                                                        @endforeach
+                                                                        @php $selectedId = $inventoryBranchAccounts ? $inventoryBranchAccounts->{$field} : null; @endphp
+                                                                        @php $selectedAccount = $data['account_lookup']->get($selectedId); @endphp
+                                                                        @if($selectedAccount)
+                                                                            <option value="{{$selectedAccount->chart_account_id}}" selected>{{$selectedAccount->chart_code}} - {{$selectedAccount->chart_name}}</option>
+                                                                        @elseif(!empty($selectedId))
+                                                                            <option value="{{$selectedId}}" selected>Unavailable account #{{$selectedId}}</option>
+                                                                        @endif
                                                                     </select>
                                                                 </div>
                                                             </td>
@@ -1292,7 +1458,29 @@
             formkesys();
             decimals();
             $('.formbtn').keypress(validateinput);
-            $('.kt-acc-select2').select2();
+            // One company-scoped dataset; render only the selected option per cell.
+            // Search results are paged locally, so opening a select does not create
+            // thousands of option nodes or issue another chart-account query.
+            @permission($data['permission'])
+            var accountOptions = @json($data['account_options']);
+            $(document).on('focusin mousedown', '.kt-acc-select2', function (event) {
+                var select = $(this);
+                if (select.hasClass('select2-hidden-accessible')) return;
+                select.select2({width: '100%', allowClear: true, placeholder: 'Select',
+                    ajax: {delay: 100, transport: function (params, success) {
+                        var term = String(params.data.q || '').toLowerCase();
+                        var page = Number(params.data.page || 1);
+                        var matches = accountOptions.filter(function (item) {
+                            return item.text.toLowerCase().indexOf(term) !== -1;
+                        });
+                        success({results: matches.slice((page - 1) * 50, page * 50),
+                            pagination: {more: page * 50 < matches.length}});
+                        return {abort: function () {}};
+                    }, data: function (params) { return {q: params.term, page: params.page || 1}; }}
+                });
+                if (event.type === 'mousedown') { event.preventDefault(); select.select2('open'); }
+            });
+            @endpermission
         });
     </script>
 @endsection

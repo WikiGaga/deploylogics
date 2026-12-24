@@ -46,22 +46,32 @@ class ConfigurationController extends Controller
         $data['page_data'] = [];
         $data['page_data']['title'] = self::$page_title;
         $data['page_data']['path_index'] = $this->prefixIndexPage.self::$redirect_url;;
-        if(TblDefiConfiguration::where('branch_id','LIKE',auth()->user()->branch_id)->exists()){
+        $current = TblDefiConfiguration::where(Utilities::currentBCB())->first();
+        if($current){
             $data['page_data'] = array_merge($data['page_data'], Utilities::editForm());
             $data['permission'] = self::$menu_dtl_id.'-edit';
-            $data['current'] = TblDefiConfiguration::where('branch_id',auth()->user()->branch_id)->first();
-            $data['short_keys'] = TblDefiShortcutKeys::where('branch_id',auth()->user()->branch_id)->first();
+            $data['current'] = $current;
+            $data['short_keys'] = TblDefiShortcutKeys::where(Utilities::currentBCB())->first();
             $data['branch_wise_acc'] = TblDefiConfigBranches::where(Utilities::currentBCB())->get();
         }else{
             $data['permission'] = self::$menu_dtl_id.'-create';
             $data['page_data'] = array_merge($data['page_data'], Utilities::newForm());
         }
-        $data['Chart_L2']= TblAccCoa::select('chart_code','chart_name','chart_Account_id')->where('chart_level', '=',2)->get();
-        $data['Chart_L3']= TblAccCoa::select('chart_code','chart_name','chart_Account_id')->where('chart_level', '=',3)->get();
-        $data['Chart_L4']= TblAccCoa::select('chart_code','chart_name','chart_Account_id')->where('chart_level', '=',4)->get();
+        $charts = TblAccCoa::select('chart_code', 'chart_name', 'chart_account_id', 'chart_level')
+            ->where(Utilities::currentBC())->whereIn('chart_level', [2, 3, 4])->toBase()->get();
+        $levels = [2 => [], 3 => [], 4 => []];
+        $lookup = $options = [];
+        foreach ($charts as $account) {
+            $levels[(int) $account->chart_level][] = $account;
+            if ((int) $account->chart_level === 4) {
+                $lookup[$account->chart_account_id] = $account;
+                $options[] = ['id' => (string) $account->chart_account_id, 'text' => $account->chart_code.' - '.$account->chart_name];
+            }
+        }
+        foreach ($levels as $level => $accounts) $data['Chart_L'.$level] = collect($accounts);
         $data['inventory_account_fields'] = TblDefiConfigBranches::INVENTORY_ACCOUNT_FIELDS;
-        $data['inventory_accounts'] = TblAccCoa::select('chart_code', 'chart_name', 'chart_account_id')
-            ->where('chart_level', 4)->where(Utilities::currentBC())->get();
+        $data['account_lookup'] = collect($lookup);
+        $data['account_options'] = collect($options);
         $data['branches'] = TblSoftBranch::where('branch_active_status',1)->where(Utilities::currentBC())->get();
       //  dd($data['branch_wise_acc']->toArray());
         return view('setting.configuration.form',compact('data'));
@@ -147,9 +157,8 @@ class ConfigurationController extends Controller
                     }';
             $a .= "]";*/
 
-            if(TblDefiConfiguration::where('branch_id',auth()->user()->branch_id)->exists()){
-                $config = TblDefiConfiguration::where('branch_id',auth()->user()->branch_id)->first();
-            }else{
+            $config = TblDefiConfiguration::where(Utilities::currentBCB())->lockForUpdate()->first();
+            if(!$config){
                 $config = new TblDefiConfiguration();
                 $config->configuration_id = Utilities::uuid();
             }
@@ -229,38 +238,7 @@ class ConfigurationController extends Controller
             $short_keys->branch_id = auth()->user()->branch_id;
             $short_keys->shortcut_keys_user_id = auth()->user()->id;
             $short_keys->save();
-            if(!empty($request->acc)){
-                $previousAccounts = TblDefiConfigBranches::where(Utilities::currentBCB())
-                    ->get()->keyBy('acc_branch_id');
-                TblDefiConfigBranches::where(Utilities::currentBCB())->delete();
-                foreach ($request->acc as $acc){
-                    $configBranch = new TblDefiConfigBranches();
-                    $configBranch->configuration_branches_id = Utilities::uuid();
-                    $configBranch->business_id = auth()->user()->business_id;
-                    $configBranch->company_id = auth()->user()->company_id;
-                    $configBranch->branch_id = auth()->user()->branch_id;
-                    $configBranch->configuration_branches_user_id = auth()->user()->id;
-                    $configBranch->acc_branch_id = $acc['branch_id'];
-                    $configBranch->stock_transfer_income = !empty($acc['stock_transfer_income'])?$acc['stock_transfer_income']:"";
-                    $configBranch->stock_transfer_stock = !empty($acc['stock_transfer_stock'])?$acc['stock_transfer_stock']:"";
-                    $configBranch->stock_transfer_branch = !empty($acc['stock_transfer_branch'])?$acc['stock_transfer_branch']:"";
-                    $configBranch->stock_transfer_cash = !empty($acc['stock_transfer_cash'])?$acc['stock_transfer_cash']:"";
-                    $configBranch->stock_transfer_vat = !empty($acc['stock_transfer_vat'])?$acc['stock_transfer_vat']:"";
-                    $configBranch->stock_transfer_discount = !empty($acc['stock_transfer_discount'])?$acc['stock_transfer_discount']:"";
-                    $configBranch->store_receive_stock = !empty($acc['store_receive_stock'])?$acc['store_receive_stock']:"";
-                    $configBranch->stock_receive_cash = !empty($acc['stock_receive_cash'])?$acc['stock_receive_cash']:"";
-                    $configBranch->stock_receive_branch = !empty($acc['stock_receive_branch'])?$acc['stock_receive_branch']:"";
-                    $configBranch->stock_receive_vat = !empty($acc['stock_receive_vat'])?$acc['stock_receive_vat']:"";
-                    $configBranch->stock_receive_discount = !empty($acc['stock_receive_discount'])?$acc['stock_receive_discount']:"";
-                    foreach (TblDefiConfigBranches::INVENTORY_ACCOUNT_FIELDS as $field => $label) {
-                        $previous = $previousAccounts->get($acc['branch_id']);
-                        $configBranch->{$field} = array_key_exists($field, $acc)
-                            ? ($acc[$field] === '' ? null : $acc[$field])
-                            : ($previous ? $previous->{$field} : null);
-                    }
-                    $configBranch->save();
-                }
-            }
+            if (!empty($request->acc)) $this->saveBranchAccounts($request->acc);
 
             Utilities::addSession('configuration');
 
@@ -272,7 +250,8 @@ class ConfigurationController extends Controller
             return $this->jsonErrorResponse($data, $e->getMessage(), 200);
         } catch (ValidationException $e) {
             DB::rollback();
-            return $this->jsonErrorResponse($data, $e->getMessage(), 200);
+            $data['validator_errors'] = $e->errors();
+            return $this->jsonErrorResponse($data, collect($e->errors())->flatten()->first(), 422);
         } catch (Exception $e) {
             DB::rollback();
             return $this->jsonErrorResponse($data, $e->getMessage(), 200);
@@ -285,6 +264,35 @@ class ConfigurationController extends Controller
             $data = array_merge($data, Utilities::returnJsonNewForm());
             $data['redirect'] = '/'.self::$redirect_url.$this->prefixCreatePage;
             return $this->jsonSuccessResponse($data, trans('message.create'), 200);
+        }
+    }
+
+    /** Called within the configuration save transaction; preserve row IDs and omitted rows. */
+    protected function saveBranchAccounts(array $accounts): void
+    {
+        $previousAccounts = TblDefiConfigBranches::where(Utilities::currentBCB())
+            ->get()->keyBy('acc_branch_id');
+        foreach ($accounts as $index => $acc){
+            $previous = $previousAccounts->get($acc['branch_id']);
+            $merged = array_merge($previous ? $previous->getAttributes() : [], $acc);
+            TblDefiConfigBranches::validateInventoryPairs($merged, 'acc.'.$index);
+            $configBranch = $previous ?: new TblDefiConfigBranches();
+            if (!$previous) $configBranch->configuration_branches_id = Utilities::uuid();
+            $configBranch->business_id = auth()->user()->business_id;
+            $configBranch->company_id = auth()->user()->company_id;
+            $configBranch->branch_id = auth()->user()->branch_id;
+            $configBranch->configuration_branches_user_id = auth()->user()->id;
+            $configBranch->acc_branch_id = $acc['branch_id'];
+            foreach (['stock_transfer_income', 'stock_transfer_stock', 'stock_transfer_branch', 'stock_transfer_cash', 'stock_transfer_vat', 'stock_transfer_discount', 'store_receive_stock', 'stock_receive_cash', 'stock_receive_branch', 'stock_receive_vat', 'stock_receive_discount'] as $field) {
+                if (array_key_exists($field, $acc)) $configBranch->{$field} = !empty($acc[$field]) ? $acc[$field] : null;
+            }
+            foreach (TblDefiConfigBranches::INVENTORY_ACCOUNT_FIELDS as $field => $label) {
+                $previous = $previousAccounts->get($acc['branch_id']);
+                $configBranch->{$field} = array_key_exists($field, $acc)
+                    ? ($acc[$field] === '' ? null : $acc[$field])
+                    : ($previous ? $previous->{$field} : null);
+            }
+            $configBranch->save();
         }
     }
 

@@ -576,7 +576,7 @@ class StockController extends Controller
                     ->where('stock_code_type', $formType)
                     ->where(Utilities::currentBC())
                     ->whereIn('branch_id', $allowedBranchIds)
-                    ->first();
+                    ->lockForUpdate()->first();
                 if (empty($stock)) {
                     throw new ModelNotFoundException('Stock document not found.');
                 }
@@ -2247,6 +2247,9 @@ class StockController extends Controller
         if (empty($stock)) {
             return;
         }
+        if ($stock->stock_code_type === 'sa' && (int) $stock->posted === 1) {
+            (new InventoryVoucherService())->assertAdjustmentVoucherComplete($stock);
+        }
 
         $query = TblAccoVoucher::where('voucher_document_id', $stock->stock_id);
         if (isset(InventoryVoucherService::STOCK_TYPES[$stock->stock_code_type])) {
@@ -2395,75 +2398,52 @@ class StockController extends Controller
 
     public function post(Request $request, $type = null)
     {
-        if ($type) {
-            $this->menu_id = $this->resolveStockMenuIdFromType($type);
-        }
-        try {
-            $stock_id = $request->stock_id;
-            if (empty($stock_id)) {
-                return response()->json(['status' => 'error', 'message' => 'Stock id not found.'], 422);
-            }
-            $rowQuery = TblInveStock::where('stock_id', $stock_id)
-                ->where('stock_code_type', $this->resolveStockCodeTypeFromType($type))
-                ->where(Utilities::currentBC());
-            if ($type === 'damaged-items') {
-                $rowQuery->whereIn('branch_id', Utilities::userAccessibleBranchIds());
-            }
-            $row = $rowQuery->first();
-            $this->guardUmDocumentAction($this->menu_id, $row, 'post', 'post');
-            $this->assertDamagedItemsStockAvailable($row);
-            $row->posted = 1;
-            $row->update();
-            $this->setReceivingSourceStatus($row, 1);
-            $this->syncStockAccountingVoucherPosted($row);
-            return response()->json(['status' => 'success']);
-        } catch (\RuntimeException $e) {
-            return $this->umJsonErrorFromException($e);
-        }
+        if (empty($request->stock_id)) return $this->jsonErrorResponse([], 'Stock id not found.', 422);
+        return $this->postStockDocuments([$request->stock_id], $type, false);
     }
 
     public function Posted(Request $request, $type = null)
     {
-        if ($type) {
-            $this->menu_id = $this->resolveStockMenuIdFromType($type);
-        }
-        $data = [];
-        $ids = $request->data;
-        if(is_array($ids) && count($ids) > 0){
-            foreach($ids as $id){
-                try {
-                    $rowQuery = TblInveStock::where('stock_id', $id)
+        if (!is_array($request->data) || !count($request->data)) abort(404);
+        return $this->postStockDocuments($request->data, $type, true);
+    }
+
+    private function postStockDocuments(array $ids, $type, bool $bulk)
+    {
+        $this->menu_id = $this->resolveStockMenuIdFromType($type);
+        try {
+            DB::transaction(function () use ($ids, $type) {
+                $rows = [];
+                $ids = array_unique($ids);
+                sort($ids); // Consistent lock order for overlapping bulk requests.
+                foreach ($ids as $id) {
+                    $query = TblInveStock::where('stock_id', $id)
                         ->where('stock_code_type', $this->resolveStockCodeTypeFromType($type))
                         ->where(Utilities::currentBC());
-                    if ($type === 'damaged-items') {
-                        $rowQuery->whereIn('branch_id', Utilities::userAccessibleBranchIds());
+                    if (in_array($type, ['damaged-items', 'stock-adjustment'], true)) {
+                        $query->whereIn('branch_id', Utilities::userAccessibleBranchIds());
                     }
-                    $row = $rowQuery->first();
+                    $row = $query->lockForUpdate()->first();
                     $this->guardUmDocumentAction($this->menu_id, $row, 'post', 'post');
                     $this->assertDamagedItemsStockAvailable($row);
-                } catch (\RuntimeException $e) {
-                    return $this->jsonErrorResponse([], $e->getMessage(), $e->getCode() >= 400 ? $e->getCode() : 422);
+                    (new InventoryVoucherService())->assertAdjustmentVoucherComplete($row);
+                    $rows[] = $row;
                 }
-            }
-            foreach($ids as $id){
-                $postQuery = TblInveStock::where('stock_id',$id)->where('stock_code_type', $this->resolveStockCodeTypeFromType($type))->where(Utilities::currentBC());
-                if ($type === 'damaged-items') {
-                    $postQuery->whereIn('branch_id', Utilities::userAccessibleBranchIds());
-                }
-                if($postQuery->exists()){
-                    $row = $postQuery->first();
+                foreach ($rows as $row) {
                     $row->posted = 1;
-                    $row->update();
+                    $row->save();
                     $this->setReceivingSourceStatus($row, 1);
                     $this->syncStockAccountingVoucherPosted($row);
                 }
-            }
-            return $this->jsonSuccessResponse($data, trans('Successfully Posted'), 200);
-        }else{
-            abort(404);
+            });
+            return $bulk ? $this->jsonSuccessResponse([], trans('Successfully Posted'), 200)
+                : response()->json(['status' => 'success']);
+        } catch (\RuntimeException $e) {
+            return $this->umJsonErrorFromException($e);
+        } catch (Exception $e) {
+            return $this->jsonErrorResponse([], $e->getMessage(), 422);
         }
     }
-
 
     public function UnPosted(Request $request, $type = null)
     {
