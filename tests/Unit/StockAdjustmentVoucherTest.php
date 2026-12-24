@@ -121,6 +121,36 @@ class StockAdjustmentVoucherTest extends TestCase
             [[500, -300], 11, 12, 200], [[300, -500], 12, 11, 200], [[0.125, 0.25], 11, 12, 0.375]];
     }
 
+    public function test_voucher_uses_two_individual_inserts_with_oracle_values_grammar()
+    {
+        $this->amounts([2.000]);
+        $connection = $this->db->getConnection();
+        $connection->enableQueryLog();
+        $this->service->sync($this->stock);
+        $inserts = collect($connection->getQueryLog())->filter(function ($query) {
+            return preg_match('/^insert into ["`]?tbl_acco_voucher/i', $query['query']);
+        })->values();
+        $this->assertCount(2, $inserts);
+        $grammar = new \Yajra\Oci8\Query\Grammars\OracleGrammar();
+        foreach ($inserts as $insert) {
+            $this->assertSame(1, substr_count(strtolower($insert['query']), 'values'));
+            $row = [
+                'voucher_debit' => $insert['bindings'][array_search('voucher_debit', $this->insertColumns($insert['query']))],
+                'voucher_credit' => $insert['bindings'][array_search('voucher_credit', $this->insertColumns($insert['query']))],
+            ];
+            $this->assertTrue(is_float($row['voucher_debit']) !== is_float($row['voucher_credit']));
+            $sql = $grammar->compileInsert($connection->table('tbl_acco_voucher'), $row);
+            $this->assertStringNotContainsString('union all', strtolower($sql));
+            $this->assertStringContainsString('values', strtolower($sql));
+        }
+    }
+
+    private function insertColumns(string $sql): array
+    {
+        preg_match('/\(([^)]+)\)/', $sql, $match);
+        return array_map(function ($column) { return trim($column, ' "`'); }, explode(',', $match[1]));
+    }
+
     public function test_edit_replaces_two_lines_and_zero_net_removes_old_lines()
     {
         $this->amounts([100]); $this->service->sync($this->stock);
@@ -260,7 +290,11 @@ class StockAdjustmentVoucherTest extends TestCase
         $this->assertSame('ready', $report['status']);
         $this->assertEquals(12, $report['debit_account']);
         $this->assertCount(0, $this->rows());
+        $this->db->getConnection()->flushQueryLog();
         $this->assertSame('applied', $repair->run($this->stock, true)['status']);
+        $this->assertCount(2, collect($this->db->getConnection()->getQueryLog())->filter(function ($query) {
+            return preg_match('/^insert into ["`]?tbl_acco_voucher/i', $query['query']);
+        }));
         $this->assertCount(2, $this->rows());
         $this->assertEquals(1, $this->rows()[0]->posted);
         $this->assertSame('blocked', $repair->run($this->stock, true)['status']);

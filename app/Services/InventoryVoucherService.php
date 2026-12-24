@@ -144,12 +144,18 @@ class InventoryVoucherService
                 $base[$field] = $stock->{$field};
             }
         }
-        DB::table('tbl_acco_voucher')->insert([
+        $rows = [
             array_merge($base, ['voucher_sr_no' => 1, 'chart_account_id' => $debitAccount,
                 'voucher_debit' => abs($amount), 'voucher_credit' => 0]),
             array_merge($base, ['voucher_sr_no' => 2, 'chart_account_id' => $creditAccount,
                 'voucher_debit' => 0, 'voucher_credit' => abs($amount)]),
-        ]);
+        ];
+        // Oracle compiles multi-row inserts as SELECT ... UNION ALL. Amount
+        // floats and integer zeros bind differently across those SELECTs.
+        // Separate VALUES inserts share the caller's existing transaction.
+        foreach ($rows as $row) {
+            DB::table('tbl_acco_voucher')->insert($row);
+        }
         return (string) $voucherId;
     }
 }
